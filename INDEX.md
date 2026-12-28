@@ -9,7 +9,7 @@ unasserted_ttl: 30d
 verifier_budget: 15
 sweep_interval: 30d
 kb_contract: "2.7"
-last_swept: 2026-11-23
+last_swept: 2026-12-28
 metadata:
   type: index
   node_type: router
