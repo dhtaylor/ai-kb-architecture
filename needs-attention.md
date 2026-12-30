@@ -414,6 +414,8 @@ history. Re-stamping without re-verifying is not a fix.
 
 The kb-audit sweep of 2026-11-23 ran on main at 26b66d9, the acceptance gate after the widening fold (PR #52). The mechanical checks (`check-kb` 121 files, `check-scope`, `check-golden` 246 records with 19 negative, `check-xlinks --installed`, `check-transient`) passed. No section has a `Source:` and no stamp, no file is listed by two routers, no router line points at the golden set, no routed leaf is empty, and no live `CONFLICTED` or `UNCORROBORATED` marker exists (every occurrence is a quoted example), so the golden set needs no unresolved or uncorroborated case; it states why no cross-root case applies. Decay found: 6 stale agent stamps dated 2026-10-16 with no Recheck assertion (`kb-verify` lists the same 6), and index bloat at 15 topic files. The 6 were re-read the same day against their sources at engine main 5433f08, all held, and were re-stamped; index bloat stays open for the owner. Nothing is held back by the cap. Not covered by any check: whether each folded fact matches its source (the fold's human gate) and the liveness of external `Source:` URLs.
 
+The kb-audit sweep of 2026-12-29, prepared unattended (packet of 2026-12-30T01:44Z, library at 7df9378) and applied by the owner, found the mechanical checks clean (`check-kb` 123 files, `check-scope`, `check-golden` 258 records with 18 negative, `check-xlinks --installed`, `check-transient`) and no contradiction. Decay found: 76 sections past the 30-day `unasserted_ttl` with no Recheck (77 records, one section citing two sources; `kb-verify` lists the same sections). The 10 oldest are queued above; 67 are held back by the cap of 10 per owner, among them two scope-misfiling findings on script-reference-checks.md (75049d0b) and script-reference-tools.md (d0f49c42) left for the owner. A recheck pass over all 76 is planned.
+
 ```yaml
 - id: 07cd5abd
   category: stale fact
@@ -499,6 +501,126 @@ The kb-audit sweep of 2026-11-23 ran on main at 26b66d9, the acceptance gate aft
   date: 2026-11-23
   finding: "The stamp under the Source: line citing [[script-check-secrets]] is an agent stamp dated 2026-10-16, 38 days old; the domain's agent_ttl is 30d, so it fell due on 2026-11-15. The section has no Recheck assertion. To close: re-read the cited source and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
   resolved: "2026-11-23 — every quoted string and value re-read against ai-kb:scripts/check-secrets (the two raw-artifact exceptions, verbatim) and ai-kb#59, at engine main 5433f08; all held, nothing changed but the stamp, re-stamped 2026-11-23, method doc-review"
+- id: 0f5b353e
+  category: stale fact
+  status: open
+  file: agent-lifecycle-roles.md
+  section: "Sign-in redirects, and sources only a person can check"
+  source: "script-kb-sources"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 1bb1eb13
+  category: stale fact
+  status: open
+  file: agent-lifecycle-roles.md
+  section: "Only new unstamped sources, unsourced sections beside them, and archived trees left out"
+  source: "script-kb-due"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 32424d52
+  category: stale fact
+  status: open
+  file: retrieval-agent-behavior.md
+  section: "A question goes to a triage desk, which sends it to one library's specialist"
+  source: "adr-0018-triage-and-specialists"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 5453187a
+  category: stale fact
+  status: open
+  file: agent-lifecycle-roles.md
+  section: "The reopen trigger was met, and triage is proposed"
+  source: "adr-0018-triage-and-specialists"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 564d3b8e
+  category: stale fact
+  status: open
+  file: releases-and-contract-versioning.md
+  section: "A consumer's copy is registered read-only: served, never curated here"
+  source: "adr-0020-published-libraries-and-consumers"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 59c3f37c
+  category: stale fact
+  status: open
+  file: retrieval-agent-behavior.md
+  section: "Triage was adopted for the citations it delivers, not for routing"
+  source: "adr-0018-triage-and-specialists"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 66cc3fdb
+  category: stale fact
+  status: open
+  file: releases-and-contract-versioning.md
+  section: "A library someone else publishes: three things went wrong"
+  source: "adr-0020-published-libraries-and-consumers"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 899f54dd
+  category: stale fact
+  status: open
+  file: unattended-preparation.md
+  section: "Questions that found nothing"
+  source: "script-kb-report"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 8e09b026
+  category: stale fact
+  status: open
+  file: agent-lifecycle-roles.md
+  section: "A fact file holds current state, not a changelog"
+  source: "skill-kb-distill"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
+- id: 9cfb5d74
+  category: stale fact
+  status: open
+  file: guardrail-verification.md
+  section: "A check given the wrong kind of folder must refuse, not report clean"
+  source: "engine-changelog-v0.4.0"
+  severity: 5
+  owner: "@dhtaylor"
+  age: 50d
+  escalate: true
+  date: 2026-12-29
+  finding: "Every stamp in the section is an unasserted agent stamp past the domain's 30-day unasserted_ttl, and the section has no Recheck assertion (§7). To close: re-read the cited source, correct what has drifted, add a Recheck the lint does not flag, and re-stamp with the method used. Re-stamping without re-verifying is not a fix."
 - id: ebc4bbd9
   category: index bloat
   status: open
