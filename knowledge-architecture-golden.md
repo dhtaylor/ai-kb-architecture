@@ -1,6 +1,6 @@
 ---
 name: knowledge-architecture-golden
-description: Golden retrieval set for the knowledge-architecture domain — routing and answer-grounding cases for design-thesis, releases-and-contract-versioning, agent-lifecycle-roles, unattended-preparation, retrieval-agent-behavior, secret-governance, guardrail-verification, retrieval-eval-integrity and the open questions.
+description: Golden retrieval set for the knowledge-architecture domain — routing and answer-grounding cases for design-thesis, releases-and-contract-versioning, agent-lifecycle-roles, unattended-preparation, retrieval-agent-behavior, secret-governance, guardrail-verification, retrieval-eval-integrity, using-ai-kb, skills-agents-and-commands, the script-reference and contract files, and the open questions.
 memory_type: reference
 domain: knowledge-architecture
 scope: general
