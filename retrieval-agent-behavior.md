@@ -4,7 +4,7 @@ description: How the retrieval agent decides where to look and what counts as an
 memory_type: semantic
 domain: knowledge-architecture
 scope: general
-verified: 2026-11-09
+verified: 2026-11-24
 metadata:
   type: fact
   node_type: memory
@@ -25,7 +25,8 @@ The stated reason: "An answer taken from `.git/config` may be right, but it tell
 The rule was added after a sample found a retrieval agent answering a question the library cannot answer from an engine decision record, to which a library file only points. The routing grader passed that case at first; how it now grades such a read is in [[retrieval-eval-integrity]]. After the change, three fresh agents asked the failing question each answered `fact not found`, named the engine record as the place the caller could check, and did not open it; three trials of one question show the rule is followed for the question that failed, not that the failure cannot recur.
 
 Source: [[agent-kb-retrieve]] · [[script-grade-routing]] · [[eval-2026-10-23-section-reads]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: f="$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md"; e="$KB_ENGINE_ROOT/documents/eval-2026-10-23-section-reads/README.md"; grep -qF 'named it as the place the caller could check, and did not open it' "$e" && grep -qF 'a gap nobody sees is a gap nobody fills' "$f" && grep -qF 'that mentions the topic is not an answer. When the libraries are silent, the answer is' "$f"
 
 ## The agent reads the section that answers, not the whole file
 
@@ -40,14 +41,16 @@ A section read carries everything the contract needs, because a status marker ap
 A sample taken after the change found every answer that rested on a file read as a section, except that the disputed case also read the contradictions register whole, and a disputed section still refused, because the section read held its CONFLICTED marker. That sample could not measure the token saving: its libraries have small files, and the large-file library on which the saving was first measured was on another machine.
 
 Source: [[agent-kb-retrieve]] · [[eval-2026-10-23-section-reads]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: f="$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md"; e="$KB_ENGINE_ROOT/documents/eval-2026-10-23-section-reads/README.md"; grep -qF 'the contradictions register whole' "$e" && grep -qF 'find the part that answers before you read it' "$f" && grep -qF 'Read the whole file instead when no heading fits, when two fit and you cannot tell which, or' "$f"
 
 ## A search is not a router
 
 The agent reads the routers first and searches only inside the library they sent it to. Every Grep takes a `path` of that library, never a folder holding several libraries and never the engine root, because a search across every library reads text from libraries the question does not need, which is what routing exists to prevent. If the routers point nowhere, the answer is `fact not found` and not a search of everything. A sample in which two agents searched across the libraries' parent folder before reading a router matched only the one library each needed, so neither case failed on it, and it is the pattern the owner had ruled a failure when the matches reached other libraries. After the off-KB change the pattern did not recur in the re-run, which was three trials of one question: that shows it did not repeat in those three, not that it cannot recur.
 
 Source: [[agent-kb-retrieve]] · [[eval-2026-10-23-section-reads]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: f="$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md"; e="$KB_ENGINE_ROOT/documents/eval-2026-10-23-section-reads/README.md"; grep -qF 'The earlier pattern of searching across `kb/` first did not recur.' "$e" && grep -qF 'If the routers point nowhere, say' "$f" && grep -qF 'give every Grep a `path` of that library (its path from your context), never a' "$f"
 
 ## Neighboring libraries are separated by a scope line, and registration warns of an overlap
 
@@ -56,16 +59,18 @@ Routing fails at the boundary between neighboring libraries. When two or more li
 `kb-library add` helps an author find the neighbor before routing does. It compares the new library's root `keywords:` and `tags:` with every other registered library's, and warns when two libraries share at least 3 terms and those terms are at least a quarter of the smaller library's terms. Terms are normalized (lowercase, runs of space, underscore and hyphen read as one hyphen, and a trailing `s` dropped from a term longer than 3 characters that does not end in `ss`), and each library's own domain name and a list of generic words are removed first. The test uses the overlap against the smaller set and not Jaccard, because Jaccard hides a small library sitting inside a big neighbor's vocabulary, which is the pair routing confuses, and the count of 3 stops two short lists matching on one word. The warning names the neighbor and the shared terms, suggests a `Not covered here` line in each root `INDEX.md` and a rerun of the routing sample, and never refuses. It never changes the exit status and writes nothing. `kb-create-domain` asks for the line when a library is created.
 
 Source: [[agent-kb-retrieve]] · [[script-kb-library]] · [[script-kb-libraries]] · [[engine-changelog-v0.3.0]] · [[conventions-contract-versions]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t" XDG_CONFIG_HOME="$t/.config" PYTHONDONTWRITEBYTECODE=1; k="$KB_ENGINE_ROOT/scripts"; mk() { mkdir -p "$t/$1"; git -C "$t/$1" init -q; printf -- '---\nname: %s-index\ndescription: d\nmemory_type: reference\ndomain: %s\nscope: general\nkeywords: [%s]\ntags: [%s]\n---\n# x\n' "$1" "$1" "$2" "$3" > "$t/$1/INDEX.md"; }; mk liba 'alpha, beta, gamma, delta, epsilons' 'zeta'; mk libb 'alpha, beta, gamma, eta, theta, iota, kappa, lambda' 'mu'; mk libc 'alpha, beta, nu, xi, omicron, pi, rho, sigma' 'tau'; grep -qF 'This only picks among libraries; it does not widen the search to every library the line names.' "$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md" || r=1; "$k/kb-library" add "$t/liba" >/dev/null 2>&1 || r=1; o=$("$k/kb-library" add "$t/libc" 2>&1) || r=1; printf '%s\n' "$o" | grep -qF 'overlaps' && r=1; o=$("$k/kb-library" add "$t/libb" 2>&1) || r=1; printf '%s\n' "$o" | grep -qF 'libb overlaps liba — 3 shared keywords/tags: alpha, beta, gamma'; [ $? -eq 0 ] || r=1; rm -rf "$t"; exit $r
 
 ## A retrieval subagent is given the engine and the library list by a hook
 
-A subagent never sees the session-start context, and without the engine path a retrieval agent searched whatever other knowledge tree its workspace held. `kb-session-start --subagent` produces the same context as a SubagentStart event for `kb-retrieve`: the engine path, the registered libraries by absolute path, and each registered library that cannot be served, named with its state and path. The librarian's due-nudge is left out, because it is for the person's session and not for a retrieval. The agent treats the listed libraries as the complete set and answers `engine root unknown — not searched` or `library list unknown — not searched` when its context lacks them; why is in [[retrieval-eval-integrity]], and how libraries are registered is in [[design-thesis]].
+A subagent never sees the session-start context, and without the engine path a retrieval agent searched whatever other knowledge tree its workspace held. `kb-session-start --subagent` produces the same context as a SubagentStart event for `kb-retrieve`: the engine path, the registered libraries (the library home once and each library by name, with a path only for one outside the home; v0.6.1 printed an absolute path for each), and each registered library that cannot be served, named with its state and path. The librarian's due-nudge is left out, because it is for the person's session and not for a retrieval. The agent treats the listed libraries as the complete set and answers `engine root unknown — not searched` or `library list unknown — not searched` when its context lacks them; why is in [[retrieval-eval-integrity]], and how libraries are registered is in [[design-thesis]].
 
 A library listed as registered but not served is reported as unavailable, and never as `fact not found`, when the question needs it: the gap is a broken install and not missing knowledge. A library on an unsupported contract major is one such case; see [[releases-and-contract-versioning]].
 
 Source: [[script-kb-session-start]] · [[agent-kb-retrieve]] · [[script-kb-libraries]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t" XDG_CONFIG_HOME="$t/.config" PYTHONDONTWRITEBYTECODE=1; k="$KB_ENGINE_ROOT/scripts"; mk() { mkdir -p "$t/$1"; git -C "$t/$1" init -q; printf -- '---\nname: %s-index\ndescription: d\nmemory_type: reference\ndomain: %s\nscope: general\nkeywords: [x]\ntags: [y]\n---\n# x\n' "$1" "$1" > "$t/$1/INDEX.md"; }; mk liba; mk libb; "$k/kb-library" add "$t/liba" >/dev/null 2>&1 || r=1; "$k/kb-library" add "$t/libb" >/dev/null 2>&1 || r=1; rm -rf "$t/libb"; o=$("$k/kb-session-start" --subagent 2>&1) || r=1; printf '%s\n' "$o" | grep -qF '"hookEventName":"SubagentStart"' || r=1; printf '%s\n' "$o" | grep -qF "Knowledge engine resolves to: $KB_ENGINE_ROOT" || r=1; printf '%s\n' "$o" | grep -qF "liba -> $t/liba" || r=1; printf '%s\n' "$o" | grep -qF "libb: missing at $t/libb" || r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'if [ "$event" = SessionStart ]; then' "$KB_ENGINE_ROOT/scripts/kb-session-start" && grep -qF 'is for the person'"'"'s session, not for a retrieval' "$KB_ENGINE_ROOT/scripts/kb-session-start"
 
 The nudge for a library built to an older contract is left out with it. With 48 libraries registered, 42 of them behind the engine's contract, the session-start context named each behind library, and the `--subagent` context named none. Superseded in part: since #263 the nudge names no library that is merely behind, in either context.
 
@@ -82,7 +87,8 @@ The default way to answer from the knowledge base is the `kb-ask` skill, a triag
 - **`kb-retrieve` called directly**, with no `SPECIALIST:` line, still does its own triage as before. Its description calls it the specialist that `kb-ask` starts, to be called directly only when the library is already known. What each skill and command is for is in [[skills-agents-and-commands]].
 
 Source: [[adr-0018-triage-and-specialists]] · [[agent-kb-retrieve]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: f="$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md"; grep -qF 'tier: triage' "$KB_ENGINE_ROOT/plugins/knowledge-tools/skills/kb-ask/SKILL.md" && grep -qF 'Never more than two specialists per question.' "$KB_ENGINE_ROOT/plugins/knowledge-tools/skills/kb-ask/SKILL.md" && grep -qF 'is printed as `! <name>: <state> at <path> — not served`, never dropped' "$KB_ENGINE_ROOT/scripts/kb-catalog" && grep -qF -- '- **Status:** Proposed' "$KB_ENGINE_ROOT/documents/decisions/0018-triage-and-specialists.md" && grep -qF '`not mine` means the topic is outside this library. `fact not found` means the topic is inside' "$f"
 
 ## Triage was adopted for the citations it delivers, not for routing
 
@@ -109,7 +115,8 @@ The stated costs: router topics in the catalog cut both ways, fixing a question 
 **Status: Proposed.** The decision is to be accepted, closing the no-orchestrator decision's reopen trigger, when `kb-ask` routes at least 95% at 48 libraries with no answer from the wrong library, on decoys that carry a `Not covered here:` line; and rejected "if neighbors that state their scope still draw questions they don't cover". Its delivery plan still lists that rerun and a measure of the entry point in normal use; whether either has happened is in [[knowledge-architecture-open-questions]].
 
 Source: [[adr-0018-triage-and-specialists]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: d="$KB_ENGINE_ROOT/documents/decisions/0018-triage-and-specialists.md"; grep -qF 'The 24-case subsample fell from 22/24 at 6 libraries to 18/24' "$d" && grep -qF '| Delivered with quotes and sources | 4/24 | 23/24 | 3/24 | 21/24 |' "$d" && grep -qF 'Option C, adopted for what it measurably improves. It does not meet the routing target.' "$d" && grep -qF 'Routing at least 95% at 48 libraries: not met.' "$d"
 
 ## An answer states what backs each fact it cites, and flags a fact that rests on someone's word
 
@@ -141,4 +148,5 @@ A field test on three libraries of another deployment, the largest of 389K words
 A visible tally was tried and dropped: having the agent write `read 3 of 8` or `search 2 of 5` before each call that counts. "In three Sonnet runs on knowledge-architecture, it never wrote one, in its text or its thinking. An instruction it doesn't follow is worse than none". Holding the limit reliably "may need a mechanism outside the prompt." The per-question wording was not field-tested when it was made.
 
 Source: [[agent-kb-retrieve]] · [[issue-147-not-found-cost]] · [[pr-159-search-limits-per-question]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: f="$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md"; grep -qF 'The limits are per question, counted across every library searched.' "$KB_ENGINE_ROOT/CHANGELOG.md" && grep -qF '`output_mode: files_with_matches`, which names the matching files and nothing else.' "$f" && grep -qF 'files with no passage that answers, or **5 library-wide searches**. Both limits are per question,' "$f" && grep -qF 'counted across every library you search: three libraries do not get fifteen searches.' "$f"
