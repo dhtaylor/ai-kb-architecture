@@ -4,7 +4,7 @@ description: Why a guardrail that is correct on the machine that wrote it can st
 memory_type: semantic
 domain: knowledge-architecture
 scope: general
-verified: 2026-11-09
+verified: 2026-11-12
 metadata:
   type: fact
   node_type: memory
@@ -25,7 +25,8 @@ Building this architecture found its defects by running something and checking t
 The same holds for documentation. A one-page contributor guide was tested by giving it, and nothing else, to a fresh agent, which recorded a realistic session correctly and whose feedback closed three real gaps in the page. The guide's own redaction example, a connection URL with the password starred out, was rejected by the engine's secret scan because that shape matches a real credential. A guide is proved by a reader, not by a word count.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.1, §9.19) · [[adr-0013-steady-state-surfaced-not-scheduled]] · ai-kb@32112f2
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'handing an artifact to someone who had not written it and asking what was ambiguous.' "$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md" && grep -qF 'A fresh agent given only that page captured a realistic debugging session' "$KB_ENGINE_ROOT/documents/decisions/0013-steady-state-surfaced-not-scheduled.md"
 
 ## Environment differences hide a defect from the authoring machine; guard by structure, not by filename
 
@@ -68,12 +69,14 @@ regression suite was added, failed six times with the same error:
 The fix removed the dependency rather than installing it in three workflows: every script in
 `scripts/` now parses frontmatter with the standard library only.
 
-The engine's CI has grown since: its workflow now also runs tool-scope, stamp-honesty and
-high-blast-radius steps and the regression suite, as read from the workflow file on 2026-10-02. The
+The engine's CI has grown since: its workflow now also runs tool-scope and
+high-blast-radius steps and the regression suite, as read from the workflow file on 2026-12-30. (It also
+ran a stamp-honesty step until `check-stamps` was retired, [[adr-0022-evidence-not-identity-sets-the-lease]].) The
 reason `check-kb` was never among them is unchanged, since the engine still holds no knowledge for it to read.
 
 Source: [[2026-09-22-two-guardrail-defects-reached-the-remote-scripts-committed]] · ai-kb@13d81cf · ai-kb@3050ef8
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: ! grep -rqE '^(import|from) yaml' "$KB_ENGINE_ROOT/scripts" && grep -qF 'run: ./scripts/check-tool-scope' "$KB_ENGINE_ROOT/.github/workflows/guardrails.yml" && ! grep -qF 'check-stamps' "$KB_ENGINE_ROOT/.github/workflows/guardrails.yml" && grep -qF 'the engine holds no knowledge, and kb/ is not in' "$KB_ENGINE_ROOT/.github/workflows/guardrails.yml"
 
 ## A regression suite inherits the blind spot of the bug it was built to catch, one case at a time
 
@@ -89,7 +92,8 @@ could never pass, because the harness checks output by grepping for a substring,
 nothing in empty output. The check failed even when the thing under test was behaving correctly.
 
 Source: [[2026-09-22-two-guardrail-defects-reached-the-remote-scripts-committed]] · ai-kb@3050ef8
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'episodic/ is a legitimate citation target: a session note is routed and citable.' "$KB_ENGINE_ROOT/tests/run-checks" && grep -qF 'case citing a session note — the same blind spot the original bug lived in' "$KB_FACT_DIR/episodic/2026-09-22-two-guardrail-defects-reached-the-remote-scripts-committed.md"
 
 ## A clean kb-audit sweep proves structural soundness, not that a fact's content is still true
 
@@ -105,14 +109,16 @@ caught that fact sooner is untested: the assertion that catches it today was wri
 already wrong (see [[knowledge-architecture-open-questions]]).
 
 Source: [[2026-09-22-two-guardrail-defects-reached-the-remote-scripts-committed]] · [[knowledge-agent-architecture-combination-plan-revised]] (§9.13)
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'runs these, so the evidence rule above is satisfied mechanically' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'The defect was found by reading the hook, not the knowledge base.' "$KB_FACT_DIR/episodic/2026-09-22-two-guardrail-defects-reached-the-remote-scripts-committed.md" && grep -qF 'knowledge base rather than the thing it describes.' "$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"
 
 ## A scanner that prints its findings and exits 0 is worse than none
 
 A secret scanner printed every finding and exited 0. It piped its output into a function, so the counter it incremented lived in a subshell and was discarded. It warned and then waved the commit through, which is worse than no guardrail because it reads as protection. The header of `check-secrets` now carries the reason in a comment: findings are captured through command substitution, "never by piping into a function", because "a pipeline component runs in a subshell, so a counter incremented there is discarded and the script would print findings while exiting 0". Like the other defects the plan lists, it was found by running the scanner and checking its exit status against what it had printed.
 
 Source: [[script-check-secrets]] · [[knowledge-agent-architecture-combination-plan-revised]] (§9.6)
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: s="$KB_ENGINE_ROOT/scripts"; t=$(mktemp -d); r=0; p=Ab1#; printf 'password = %s%s%s\n' "$p" "$p" "$p" > "$t/f"; "$s/check-secrets" --file "$t/f" >"$t/o" 2>&1; [ $? -eq 1 ] || r=1; grep -q 'SECRET?' "$t/o" || r=1; grep -qF 'never by piping into a' "$s/check-secrets" || r=1; grep -qF 'A pipeline component runs in a subshell, so a counter incremented' "$s/check-secrets" || r=1; rm -rf "$t"; exit $r
 
 ## A guardrail can be skipped without anyone being told
 
@@ -122,7 +128,8 @@ The section above is about a scanner that ran and reported falsely. These are tw
 - **A setting must be readable by every consumer that depends on it.** On one machine the engine's location was exported from a shell startup file below the stock guard that returns early for non-interactive shells, so a pre-commit hook fired outside an interactive terminal "found no engine and skipped its checks while exiting 0". The plan's account: the guardrail "was weakest exactly where a human was not watching", and the general lesson is that "the consumer nobody thinks about is the one that fails silently". The shell-startup behaviour itself is recorded in a separate claude-code-runtime library, not published with this one, and is not restated here. The decision's fix gives hooks a second channel, git's global configuration, because git reads it "in every context that can produce a commit", which no shell startup file does. Its test commit from a non-interactive shell in a fresh clone was refused where it had passed silently. Two qualifiers from the decision: a GUI git client or IDE has never been tested against a hook, only reasoned about; and a machine with the setting unset gets hooks that skip rather than fail, a deliberate choice that leaves an unbootstrapped clone unguarded.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.12) · [[adr-0008-machine-bootstrap]] · [[pr-6-secret-entropy-pass]] · ai-kb@df30ce8 · ai-kb@3b287a3
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: k="$KB_ENGINE_ROOT/scripts/kb-init"; grep -qF 'a GUI git client or IDE has still never been tested against a hook, only reasoned' "$KB_ENGINE_ROOT/documents/decisions/0008-machine-bootstrap.md" && s=$(grep -n 'check-secrets.*|| exit 1' "$k" | head -1 | cut -d: -f1) && c=$(grep -n 'check-kb.* knowledge' "$k" | head -1 | cut -d: -f1) && [ -n "$s" ] && [ -n "$c" ] && [ "$s" -lt "$c" ] && grep -qF 'any structural failure would skip it, hiding a pasted secret until the retry.' "$k"
 
 ## Verification is scoped to the structure it ran against
 
@@ -131,7 +138,8 @@ Moving the repository topology moved every hook, script, path and interface that
 A related discipline: when a restructure makes machinery unnecessary, record it as obsolete rather than deleting it, in the decision that first required it. "six months on, a rule quietly dropped and a rule deliberately retired are indistinguishable, and the first invites someone to reinstate it." The two retirements the plan names, cross-root slug uniqueness and the slug-to-path manifest, are recorded in `ai-kb:CONVENTIONS.md` section 5 and are not restated here.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.9, §9.11)
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'the rule that once demanded it is obsolete: an explicit prefix is mandatory for every cross-library' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'survives a change to that topology no better than a hardcoded path does' "$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"
 
 ## A contract can only be tested by following it
 
@@ -141,14 +149,16 @@ The contract's own defects each read as coherent and were self-contradictory in 
 - **A known defect is not a fixed one.** One of the defects was flagged at a review gate and then "left unfixed for hours".
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.5)
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'A floor over nothing is `unknown`.** If no section in the file carries a stamp' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'then left unfixed for hours — a known defect is not a fixed one' "$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md" && grep -qF 'Disagreeing with *itself*, the precedence rule has nothing to say' "$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"
 
 ## A default is part of the guardrail
 
 `kb-bootstrap`, the highest-blast-radius script (it writes user settings, global git configuration and a shell startup file), reports and changes nothing unless given `--apply`, the same idiom the Verifier uses. It had applied its changes by default, with `--check` as the opt-out. "Nobody had noticed, because it had only ever been run on purpose." The same commit's regression cases for both script gates were each shown to fail when the gate was removed (nine new cases, ai-kb@cabe940).
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.18) · [[state-change-gates]] · ai-kb@cabe940
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: s="$KB_ENGINE_ROOT/scripts/kb-bootstrap"; t=$(mktemp -d); r=0; mkdir "$t/h"; env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_DATA_HOME -u KB_LIBRARY_HOME HOME="$t/h" GIT_CONFIG_GLOBAL="$t/h/.gitconfig" GIT_CONFIG_NOSYSTEM=1 "$s" >"$t/o" 2>&1; [ $? -eq 1 ] || r=1; [ -z "$(find "$t/h" -type f)" ] || r=1; grep -qF 'Run kb-bootstrap --apply to apply the changes above.' "$t/o" || r=1; grep -qF 'by default and changes nothing until told.' "$s" || r=1; rm -rf "$t"; exit $r
 
 ## A regression suite run from a hook inherits the hook's repository environment
 
@@ -177,7 +187,8 @@ Recheck: grep -qF 'unset $(git rev-parse --local-env-vars)' "$KB_ENGINE_ROOT/tes
 Both join the two earlier cases in this file: a case that expected only an exit status and could never pass, and a test that passed its exit code for the wrong reason (above). The common remedy is the one in the section on the regression suite: break the thing on purpose and require the test to notice.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.18, §9.19) · ai-kb@386d30c · ai-kb@706d0dd
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'build_clean "$TMP/vlease" --stamp "$(date -d "$KB_TODAY -20 days" +%F)"' "$KB_ENGINE_ROOT/tests/run-checks" && grep -qF 'Two regression cases typed a literal date. One was a new' "$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md" && grep -qF 'with no drift recorded, because the word appears in the queue' "$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"
 
 ### The engine's own variables are cleared too
 
@@ -205,4 +216,5 @@ Recheck: t=$(mktemp -d); r=0; d="$t/fxk"; mkdir -p "$d"; printf -- '---\nname: x
 `check-xlinks <kb-root>` treats every subfolder holding an `INDEX.md` as a library. Given one library's own folder instead, it "read the library's sub-indexes as libraries, scanned none of its files, and exited 0 over dead links." A `<kb-root>` with an `INDEX.md` of its own is now a usage error, exit 2, that names `check-xlinks --installed <path>`, which checks an unregistered library against the registered ones. The curation skills now run `check-xlinks --installed`, as the hooks do: the old form "missed libraries registered outside `kb/`, and invited the library-folder mistake" in the first place.
 
 Source: [[engine-changelog-v0.4.0]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; mkdir "$t/lib"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxc\nscope: general\n---\n# x\n' > "$t/lib/INDEX.md"; "$KB_ENGINE_ROOT/scripts/check-xlinks" "$t/lib" >"$t/o" 2>&1; [ $? -eq 2 ] || r=1; grep -qF 'check-xlinks --installed' "$t/o" || r=1; grep -qF 'no registered library still points at an old slug' "$KB_ENGINE_ROOT/plugins/knowledge-tools/skills/kb-organize-domain/SKILL.md" || r=1; rm -rf "$t"; exit $r
