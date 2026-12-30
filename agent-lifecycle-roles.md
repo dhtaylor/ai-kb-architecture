@@ -4,7 +4,7 @@ description: The three librarian roles that keep a governed KB operating (Curato
 memory_type: semantic
 domain: knowledge-architecture
 scope: general
-verified: 2026-11-09
+verified: 2026-11-12
 metadata:
   type: fact
   node_type: memory
@@ -37,11 +37,12 @@ Three roles cover that lifecycle.
   - **External / general truth** (vendor behavior, regulation, platform features) — the world
     updates these. Kept current by the **Watcher**: monitors sources for change and flags drift.
 
-  The skills carry a `kb-` prefix. The plan this role comes from names them `organize-domain`,
-  `update-domain`, `distill-episodic` and `meditate`, and the source it cites still uses those names.
+  The skills carry a `kb-` prefix. The superseded original of the plan this role comes from names them `organize-domain`,
+  `update-domain`, `distill-episodic` and `meditate`, and the copy of it cited here still uses those names; the revised plan uses the `kb-` names.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§5A) · [[knowledge-agent-architecture-combination-plan]] (§5A, superseded) · [[state-change-gates]] · [[agent-kb-retrieve]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: a="$KB_ENGINE_ROOT/plugins/knowledge-tools"; grep -qxF 'tools: Read, Grep, Glob' "$a/agents/kb-retrieve.md" && grep -qF 'Only after the human approves do you commit.' "$a/skills/kb-distill/SKILL.md" && grep -qF 'Only after the human approves do you commit.' "$a/skills/kb-organize-domain/SKILL.md" && grep -qF 'and get explicit approval before Step 3 runs a single command:' "$a/skills/kb-create-domain/SKILL.md" && grep -qF '`kb-organize-domain` / `kb-update-domain` / `kb-distill` /' "$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md"
 
 ### The Verifier as built
 
@@ -84,7 +85,8 @@ Superseded by ADR-0022 (the field is `unasserted_ttl:` from contract 2.7): ADR-0
 The plan's first text had the Verifier re-run a fact against the live system, re-stamp `verified:` and flag a mismatch, and had a failed check produce a `contradictions.md` flag. The decision recording the Verifier as built states the difference plainly: the plan says a failed check becomes a `contradictions.md` flag, and the Verifier as built reports the failure and leaves the fact untouched.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§5A, §6 Phase 4, §9.13) · [[knowledge-agent-architecture-combination-plan]] (§5A, superseded) · [[adr-0009-recheck-assertions]] · [[adr-0012-phase-4-safety-scoped-to-one-maintainer]] · [[adr-0017-unattended-preparation-attended-decisions]] · [[adr-0005-currency-cadence]] (amended 2026-10-16) · [[state-change-gates]] · [[script-kb-verify]] · [[engine-changelog-v0.3.0]] · [[conventions-contract-rules]] (§7) · [[adr-0022-evidence-not-identity-sets-the-lease]] (the selection sentence and the history paragraph)
-Verified: 2026-11-24 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: t=$(mktemp -d); r=0; d="$t/fxv"; mkdir -p "$d"; export HOME="$t" KB_TODAY=2026-12-30; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxv\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n\n- \133f](f.md) — f\n' > "$d/INDEX.md"; mkf() { printf -- '---\nname: f\ndescription: d\nmemory_type: semantic\ndomain: fxv\nscope: general\nverified: 2026-01-01\nmetadata:\n  type: fact\n  node_type: memory\n  created: 2026-01-01\ntags: [x]\nkeywords: [x]\n---\n# f\n\n## A\n\nfact.\n\nSource: \133\133f]]\nVerified: 2026-01-01 · by: agent · method: manual\n%s\n' "$1" > "$d/f.md"; }; k="$KB_ENGINE_ROOT/scripts/kb-verify"; mkf 'Recheck: false'; cp "$d/f.md" "$t/orig"; "$k" "$d" --all --yes --apply >/dev/null 2>&1; [ $? -eq 1 ] || r=1; cmp -s "$d/f.md" "$t/orig" || r=1; grep -qF 'category: "stale-recheck"' "$d/needs-attention.md" || r=1; mkf 'Recheck: true'; cp "$d/f.md" "$t/orig"; "$k" "$d" --all --yes >/dev/null 2>&1 || r=1; cmp -s "$d/f.md" "$t/orig" || r=1; mkf "Recheck: touch $t/ran"; "$k" "$d" --all >/dev/null 2>&1; [ -e "$t/ran" ] && r=1; mkf "Recheck (attended): touch $t/att"; "$k" "$d" --all --yes --unattended >/dev/null 2>&1; [ -e "$t/att" ] && r=1; "$k" "$d" --all --yes --unattended --apply >/dev/null 2>&1; [ $? -eq 2 ] || r=1; mkf 'Recheck: true'; "$k" "$d" --all --yes --apply >/dev/null 2>&1 || r=1; grep -qF 'Verified: 2026-12-30' "$d/f.md" || r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'which is shorter than the 30d default `sweep_interval`, so every' "$KB_ENGINE_ROOT/documents/decisions/0005-currency-cadence.md" && grep -qF '2. A FAILURE is never applied, with or without --apply.' "$KB_ENGINE_ROOT/scripts/kb-verify" && grep -qF 'The plan says a failed check becomes a `contradictions.md` flag. The Verifier as built (§9.13)' "$KB_ENGINE_ROOT/documents/decisions/0012-phase-4-safety-scoped-to-one-maintainer.md"
 
 #### A stamp's lease follows its evidence, not its author
 
@@ -163,7 +165,8 @@ fact. Both add the queue's router line to the library's `INDEX.md`; an unrouted 
 that fails `check-kb`, which would have blocked every commit in that library.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§5A, §6 Phase 4, §9.13) · [[adr-0012-phase-4-safety-scoped-to-one-maintainer]] · [[adr-0013-steady-state-surfaced-not-scheduled]] · [[script-kb-watch]] · [[script-kb-verify]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: t=$(mktemp -d); r=0; export HOME="$t"; d="$t/fxw"; mkdir -p "$d"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxw\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n' > "$d/INDEX.md"; printf '<html><body>Limit is 10 units.</body></html>' > "$t/base.html"; printf '<html><body>Limit is 20 units.</body></html>' > "$t/cur.html"; printf '[{"source_id":"s1","url":"https://example.invalid/p","library":"%s","baseline_snapshot":"%s","current_snapshot":"%s","fields":[{"name":"limit","pattern":"Limit is (\\\\w+) units"}]}]' "$d" "$t/base.html" "$t/cur.html" > "$t/al.json"; w="$KB_ENGINE_ROOT/scripts/kb-watch"; "$w" "$t/al.json" >/dev/null 2>&1; [ $? -eq 1 ] || r=1; grep -qF 'category: "drift"' "$d/needs-attention.md" || r=1; grep -qF 'needs-attention' "$d/INDEX.md" || r=1; printf '<html><body>Limit is %s units.</body></html>' "$(head -c 300 /dev/zero | tr '\0' x)" > "$t/cur.html"; "$w" "$t/al.json" >/dev/null 2>&1; [ $? -eq 1 ] || r=1; grep -Eq 'x{201}' "$d/needs-attention.md" && r=1; rm "$t/cur.html"; "$w" "$t/al.json" --dry-run 2>&1 | grep -qF 'unreachable' || r=1; printf '{' > "$t/bad.json"; "$w" "$t/bad.json" >/dev/null 2>&1; [ $? -eq 2 ] || r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'This writes through kbengine.queue, as kb-watch does:' "$KB_ENGINE_ROOT/scripts/kb-verify" && grep -qF 'DETECTION ONLY: this script writes ONLY `<library>/needs-attention.md` and, when it creates that' "$KB_ENGINE_ROOT/scripts/kb-watch" && grep -qF 'why this script imports no network module: no urllib.request, no http.client, no socket, no requests.' "$KB_ENGINE_ROOT/scripts/kb-watch"
 
 ### The source-URL liveness check as built
 
@@ -182,7 +185,8 @@ server that refuses every client stays unreachable. Anything it cannot decide is
 never conflated with dead.
 
 Source: [[script-kb-sources]] · [[engine-changelog-v0.3.0]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: python3 -I -B -c 'import os, types, sys, urllib.request as R, urllib.error as E; sys.path.insert(0, os.path.dirname(sys.argv[1])); m = types.ModuleType("ks"); m.__file__ = sys.argv[1]; exec(compile(open(sys.argv[1]).read(), sys.argv[1], "exec"), m.__dict__); seq = []; calls = []; Resp = type("Resp", (), {"status": 200, "geturl": lambda s: "http://example.invalid/p", "__enter__": lambda s: s, "__exit__": lambda s, *a: False}); Err = lambda c: E.HTTPError("http://example.invalid/p", c, "x", {}, None); R.urlopen = lambda req, timeout=None: (calls.append((req.get_method(), req.get_header("User-agent"))), (lambda o: (_ for _ in ()).throw(o) if isinstance(o, Exception) else o)(seq.pop(0)))[1]; go = lambda outs: (seq.__init__(outs), calls.clear(), m.fetch("http://example.invalid/p")[0])[2]; ok = [go([Err(400), Resp()]) == "alive", go([Err(404), Err(404)]) == "dead", go([Err(500), Err(410)]) == "dead", go([Err(500), Err(500)]) == "unreachable"]; ok += [go([Err(429)]) == "unreachable" and len(calls) == 1]; ok += [go([Err(403), Err(403), Resp()]) == "alive" and calls[1][1].startswith("kb-sources/1") and calls[2][1] is None]; ok += [go([Err(403)] * 3) == "unreachable" and len(calls) == 3]; sys.exit(0 if all(ok) else 1)' "$KB_ENGINE_ROOT/scripts/kb-sources" && grep -qF 'CLASSIFICATION (one HEAD per unique URL; GET if HEAD answers any HTTP error but 429, and' "$KB_ENGINE_ROOT/scripts/kb-sources" && grep -qF 'DETECTION ONLY. A dead URL never edits a fact, never edits a stub, and never marks a' "$KB_ENGINE_ROOT/scripts/kb-sources"
 
 #### The request timeout
 
@@ -207,7 +211,8 @@ A redirect that lands on a sign-in page is `unreachable`, not alive, and is queu
 A stub marked `- **Liveness:** manual` (contract 2.4) "is a source only a person can check: behind a sign-in wall, or refusing every client. It is never fetched, so it is counted and listed instead of queued". The weekly report lists such stubs while the library's sweep is due, so a person checks them once per sweep interval; see [[unattended-preparation]].
 
 Source: [[script-kb-sources]] · [[engine-changelog-v0.4.0]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: t=$(mktemp -d); r=0; d="$t/fxs"; mkdir -p "$d/sources"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxs\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n\n' > "$d/INDEX.md"; printf -- '---\nname: st\ndescription: d\nmemory_type: reference\n---\n# S\n\n- **Artifact location:** https://example.invalid/page\n- **Liveness:** manual\n' > "$d/sources/st.md"; "$KB_ENGINE_ROOT/scripts/kb-sources" "$d" 2>&1 | grep -qF '1 stub(s) marked Liveness: manual, never fetched' || r=1; "$KB_ENGINE_ROOT/scripts/kb-sources" "$d" 2>&1 | grep -qF 'No external URLs found.' || r=1; rm -rf "$t"; [ $r -eq 0 ] && python3 -I -B -c 'import os, types, sys, urllib.request as R, urllib.error as E; sys.path.insert(0, os.path.dirname(sys.argv[1])); m = types.ModuleType("ks"); m.__file__ = sys.argv[1]; exec(compile(open(sys.argv[1]).read(), sys.argv[1], "exec"), m.__dict__); seq = []; calls = []; Resp = type("Resp", (), {"status": 200, "geturl": lambda s: "http://example.invalid/p", "__enter__": lambda s: s, "__exit__": lambda s, *a: False}); Err = lambda c: E.HTTPError("http://example.invalid/p", c, "x", {}, None); R.urlopen = lambda req, timeout=None: (calls.append((req.get_method(), req.get_header("User-agent"))), (lambda o: (_ for _ in ()).throw(o) if isinstance(o, Exception) else o)(seq.pop(0)))[1]; go = lambda outs: (seq.__init__(outs), calls.clear(), m.fetch("http://example.invalid/p")[0])[2]; Login = type("Login", (), {"status": 200, "geturl": lambda s: "http://example.invalid/Special:UserLogin", "__enter__": lambda s: s, "__exit__": lambda s, *a: False}); R.urlopen = lambda req, timeout=None: Login(); c, d, f = m.fetch("http://example.invalid/p"); ok = [c == "unreachable", "sign-in" in d]; ok += [m.signin_page(u) for u in ("http://example.invalid/a/Login.aspx", "http://example.invalid/Special:UserLogin", "http://example.invalid/sso", "http://example.invalid/oauth2/authorize?x=1")]; ok += [not m.signin_page("http://example.invalid/pricing")]; R.urlopen = lambda req, timeout=None: Resp(); ok += [m.fetch("http://example.invalid/p")[0] == "alive"]; sys.exit(0 if all(ok) else 1)' "$KB_ENGINE_ROOT/scripts/kb-sources" && grep -qF 'but it is not the source, and a page behind a sign-in wall cannot be checked' "$KB_ENGINE_ROOT/scripts/kb-sources"
 
 ## Watcher safety design
 
@@ -241,7 +246,8 @@ Source: [[knowledge-agent-architecture-combination-plan-revised]] (§5A) · [[ad
 Verified: 2026-11-12 · by: agent · method: query
 Recheck: f="$KB_ENGINE_ROOT/scripts/kb-watch"; [ -f "$f" ] && ! grep -qE '^ *(import|from) .*(urllib|http|socket|requests|ftplib|smtplib|ssl)' "$f"
 Source: [[engine-watcher-readme]] (the allowlist bullet)
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: [ "$(grep -c '"source_id"' "$KB_ENGINE_ROOT/watcher/allowlist.json")" = 1 ] && grep -qF '/kb/azure-devops",' "$KB_ENGINE_ROOT/watcher/allowlist.json" && grep -qF 'learn.microsoft.com/en-us/azure/devops' "$KB_ENGINE_ROOT/watcher/allowlist.json" && grep -qF 'THE ALLOWLIST (engine-side, never inside a library — kb/*): watcher/allowlist.json, a JSON list of' "$KB_ENGINE_ROOT/scripts/kb-watch" && grep -qF 'The monitored-source allowlist ships empty.' "$KB_ENGINE_ROOT/documents/decisions/0012-phase-4-safety-scoped-to-one-maintainer.md"
 
 ## Mutation governance
 
@@ -305,7 +311,8 @@ nothing to enforce it against), or not built.
   what adding a collaborator reopens.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§5A, §6 Phases 4 and 5, §9.18) · [[knowledge-agent-architecture-combination-plan]] (§5A, §2) · [[adr-0002-governance-without-enforcement]] · [[adr-0012-phase-4-safety-scoped-to-one-maintainer]] · [[state-change-gates]] · [[script-check-blast]] · [[script-kb-owner]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'direct push (admin-bypass, ADR-0002) this only warns: the push has' "$KB_ENGINE_ROOT/documents/library-guardrails.yml" && grep -qF 'CODEOWNERS is advisory text until branch protection makes' "$KB_ENGINE_ROOT/.github/CODEOWNERS" && grep -qF 'A control that is declared but not enforced is worse than an absent one' "$KB_ENGINE_ROOT/documents/decisions/0002-governance-without-enforcement.md" && grep -qF 'left DORMANT until a second owner exists' "$KB_ENGINE_ROOT/scripts/check-blast" && grep -qF 'serves a one-source claim as settled, which only the authority confirming it justifies.' "$KB_ENGINE_ROOT/scripts/check-blast"
 
 ## A fact file holds current state, not a changelog
 
@@ -324,7 +331,8 @@ Three placements follow from it:
 The skill change was tested with one trial per case, a headless session doing the work and then distilling it. A superseding change in a file that already had dated `Update` sections failed with the old skill, which added another, and passed with the new one, which rewrote in place. A review of an unmerged pull request failed with the old skill and passed with the new one, which changed no fact file. The reading case and the dropped-row case were **not established**: in each, the session noticed its tool output was canned and refused for that reason. Removing a dropped row was not exercised by any run.
 
 Source: [[skill-kb-distill]] · [[script-check-transient]] · [[pr-145-distill-current-state]] · [[engine-changelog-v0.4.0]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: t=$(mktemp -d); r=0; d="$t/fxc"; mkdir -p "$d/episodic"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxc\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n\n' > "$d/INDEX.md"; printf '# f\n\n## Approval rules\n\nAs of 2026-11-01 the limit is 5.\n\n## Update 2026-10-22\n\nx\n\n## PR 412 — limit raised\n\ny\n' > "$d/f.md"; printf '# n\n\n## 2026-10-01 notes\n' > "$d/episodic/n.md"; o=$("$KB_ENGINE_ROOT/scripts/check-transient" "$d" 2>&1); [ $? -eq 1 ] || r=1; printf '%s\n' "$o" | grep -qF 'f.md:7  dated heading  ## Update 2026-10-22' || r=1; printf '%s\n' "$o" | grep -qF 'ticket heading  ## PR 412' || r=1; printf '%s\n' "$o" | grep -qF 'Approval rules' && r=1; printf '%s\n' "$o" | grep -qF 'episodic' && r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'misfiling, transient content**. Hash a `transient content` finding with the heading text as' "$KB_ENGINE_ROOT/plugins/knowledge-tools/skills/kb-audit/SKILL.md" && grep -qF 'sources disagreeing about the same state. A thing that changed is a supersede;' "$KB_ENGINE_ROOT/plugins/knowledge-tools/skills/kb-distill/SKILL.md" && grep -qF 'A heading like that turns the file into a changelog, and a reader has to replay it to' "$KB_ENGINE_ROOT/plugins/knowledge-tools/skills/kb-distill/SKILL.md"
 
 Source: [[engine-changelog-v0.5.0]] (the paragraph on `.claude/` and `.claude-plugin/`)
 Verified: 2026-11-20 · by: agent · method: doc-review
@@ -375,7 +383,8 @@ Recheck: t=$(mktemp -d); r=0; d="$t/fxn"; mkdir -p "$d/episodic" "$t/p/x"; print
 - **An archived tree drops out.** A tree whose root `INDEX.md` declares `archived: <date or reason>` contributes no line, because "a read-only archive cannot act on a nudge". Plain `kb-due` still lists it, marked archived. A registered library is served whatever it declares, so it is nudged as usual and told to use `kb-library remove`. This is a setting for `kb-due`, not part of the contract. A library registered read-only drops out too; see [[releases-and-contract-versioning]].
 
 Source: [[script-kb-due]] · [[engine-changelog-v0.4.0]] · [[pr-162-unstamped-since-sweep]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: t=$(mktemp -d); r=0; export HOME="$t" GIT_CONFIG_GLOBAL="$t/gc" GIT_CONFIG_NOSYSTEM=1 KB_TODAY=2026-12-10; d="$t/fxu"; mkdir -p "$d"; idx() { printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxu\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: %s\n%b---\n# x\n\n- \133f](f.md) — f\n' "$1" "$2" > "$d/INDEX.md"; }; printf -- '---\nname: f\ndescription: d\nmemory_type: semantic\ndomain: fxu\nscope: general\nverified: 2026-12-01\nmetadata:\n  type: fact\n  node_type: memory\n  created: 2026-01-01\ntags: [x]\nkeywords: [x]\n---\n# f\n\n## A\n\nfact.\n\nSource: \133\133f]]\n\n## B\n\nfact.\n\nSource: \133\133f]]\n' > "$d/f.md"; k="$KB_ENGINE_ROOT/scripts/kb-due"; gc() { git -C "$d" add -A; git -C "$d" -c user.email=a@b.c -c user.name=n commit -qm x; }; idx never ""; "$k" --nudge "$d" 2>&1 | grep -F 'fxu:' | grep -qF '2 unstamped sources' || r=1; git -C "$d" init -q; gc; idx 2026-12-01 ""; gc; "$k" --nudge "$d" 2>&1 | grep -F 'fxu:' | grep -qF 'unstamped source' && r=1; printf '\n## C\n\nfact.\n\nSource: \133\133f]]\n\n## D\n\nunsourced.\n' >> "$d/f.md"; gc; o=$("$k" --nudge "$d" 2>&1 | grep -F 'fxu:'); printf '%s\n' "$o" | grep -qF '1 new unstamped source since the last sweep' || r=1; printf '%s\n' "$o" | grep -qF '1 unsourced section' || r=1; "$k" "$d" 2>&1 | grep -qF '3 unstamped sources' || r=1; idx 2026-12-01 'archived: 2026-12-02\n'; "$k" --nudge "$d" 2>&1 | grep -qF 'fxu:' && r=1; "$k" "$d" 2>&1 | grep -F 'fxu' | grep -qF 'archived' || r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'a read-only archive cannot act on' "$KB_ENGINE_ROOT/scripts/kb-due" && grep -qF 'nothing was cited, so there is nothing to recheck.' "$KB_ENGINE_ROOT/scripts/kb-due"
 
 Source: [[engine-changelog-v0.5.0]] (the bullet on an `INDEX.md` `Source:` line)
 Verified: 2026-11-20 · by: agent · method: doc-review
@@ -414,7 +423,8 @@ The decision recording the Verifier as built replaced the flag with "reported, f
 false-fresh-stamp half stands.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§5A, §6 Phase 4, §9.18) · [[knowledge-agent-architecture-combination-plan]] (§5A, superseded) · [[adr-0009-recheck-assertions]] · [[adr-0012-phase-4-safety-scoped-to-one-maintainer]]
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'verifier fixture: stale wrong fact' "$KB_ENGINE_ROOT/tests/run-checks" && grep -qF 'kb-watch: exactly one record written' "$KB_ENGINE_ROOT/tests/run-checks" && grep -qF 'have regression tests with proven traps' "$KB_ENGINE_ROOT/documents/decisions/0012-phase-4-safety-scoped-to-one-maintainer.md" && grep -qF 'authored with its negative control run, or it is not an assertion.' "$KB_ENGINE_ROOT/documents/decisions/0009-recheck-assertions.md"
 
 ## Steady-state defaults are judged by what they say when nothing is wrong
 
@@ -425,7 +435,8 @@ The session-start surfacing described under "Cadence is surfaced at session star
 - **Detection output is still a file under the contract.** Neither queue writer had routed the queue it created, so the first real finding in a library would have blocked every commit there (the consequence is stated above under the Watcher). The general form: a detection tool that breaks the thing it watches is worse than none.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.19) · [[adr-0013-steady-state-surfaced-not-scheduled]] · [[script-kb-due]] · ai-kb@23fcc18 · ai-kb@4ad3422
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: t=$(mktemp -d); r=0; export HOME="$t" KB_TODAY=2026-12-30; d="$t/fxs"; mkdir -p "$d/episodic"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxs\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: 2026-12-25\n---\n# x\n' > "$d/INDEX.md"; for n in n1 n2 n3; do printf -- '---\nname: %s\ndescription: d\nmemory_type: episodic\n---\n# n\n' $n > "$d/episodic/$n.md"; done; printf '\n## Distilled\n\nok\n' >> "$d/episodic/n2.md"; printf '\n## Distillation record\n\nok\n' >> "$d/episodic/n3.md"; "$KB_ENGINE_ROOT/scripts/kb-due" --nudge "$d" 2>&1 | grep -F 'fxs:' | grep -qF '1 episodic note awaiting distillation' || r=1; printf '\n## Distilled\n\nok\n' >> "$d/episodic/n1.md"; "$KB_ENGINE_ROOT/scripts/kb-due" --nudge "$d" 2>&1 | grep -qF 'fxs:' && r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'The draft took the session-start hook from 0.06s to' "$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md" && grep -qF 'forever, which is how a nudge becomes noise nobody reads.' "$KB_ENGINE_ROOT/documents/decisions/0013-steady-state-surfaced-not-scheduled.md"
 
 ## Orchestrator cost bounds
 
@@ -490,14 +501,16 @@ Reopen the no-orchestrator decision when any of these holds:
   cannot serve.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§5A, §6 Phase 4) · [[knowledge-agent-architecture-combination-plan]] (§5A, superseded in part) · [[adr-0011-no-orchestrator-until-routing-fails]] (as amended 2026-10-12) · [[adr-0007-engine-content-separation]] · [[adr-0014-library-registry]] · [[agent-kb-retrieve]] · [[eval-2026-10-12-routing-run]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'One library unless the question genuinely spans two.' "$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md" && grep -qF 'a partial list that looks complete is worse than none.' "$KB_ENGINE_ROOT/documents/decisions/0014-library-registry.md" && grep -qF 'broadcast can cost ~20× a direct lookup.' "$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md" && grep -qF -- '- **Right library: 12 of 12.** Every answer quoted its source from the library that holds it.' "$KB_ENGINE_ROOT/documents/decisions/0011-no-orchestrator-until-routing-fails.md" && grep -qF 'Expected file Read: 12/12. Contamination: 0/12. Unneeded content reads: 1 case (Q11), below.' "$KB_ENGINE_ROOT/documents/eval-2026-10-12-routing-run/README.md"
 
 ### The reopen trigger was met, and triage is proposed
 
 ADR-0018 records that the first two reopen conditions above were met, "Both have happened": routing fell below 95%, and more libraries made it worse. It built a triage desk with one specialist per library and is **Proposed**: "on acceptance" it supersedes "no orchestrator is built", and the reopen trigger "stays until the review trigger below is met." What was built, what was measured and the review trigger are in [[retrieval-agent-behavior]].
 
 Source: [[adr-0018-triage-and-specialists]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: a="$KB_ENGINE_ROOT/documents/decisions/0018-triage-and-specialists.md"; grep -qxF -- '- **Status:** Proposed' "$a" && grep -qF 'a library count that outgrows single-agent routing. Both have happened:' "$a" && grep -qF 'orchestrator is built". The reopen trigger stays until the review trigger below is met.' "$a"
 
 ## Cautions: human ownership and data handling
 
@@ -511,4 +524,5 @@ Verified: 2026-11-09 · by: agent · method: doc-review
   finding belongs to and does not yet enforce owner review.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§5A) · [[adr-0002-governance-without-enforcement]] · [[script-kb-owner]]
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF '(count/boolean, not raw rows); name a data steward for agent output.' "$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md" && grep -qF 'The librarian agents assist the owner; they do not replace them.' "$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md" && grep -qF 'DORMANT AS ENFORCEMENT: CODEOWNERS is advisory until branch protection makes' "$KB_ENGINE_ROOT/scripts/kb-owner"
