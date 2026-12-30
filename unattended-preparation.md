@@ -4,7 +4,7 @@ description: Why the engine may prepare knowledge work unattended but never deci
 memory_type: semantic
 domain: knowledge-architecture
 scope: general
-verified: 2026-11-09
+verified: 2026-11-12
 metadata:
   type: fact
   node_type: memory
@@ -27,7 +27,8 @@ Four options were weighed. The first, chosen: the engine ships an opt-in schedul
 What stands from the first decision: the nudge at session start, the routing of the queue, the offline Watcher and the capture guide.
 
 Source: [[adr-0017-unattended-preparation-attended-decisions]] · [[adr-0013-steady-state-surfaced-not-scheduled]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'nothing happens unless a session starts' "$KB_ENGINE_ROOT/documents/decisions/0013-steady-state-surfaced-not-scheduled.md" && grep -qF 'bundled two things in "needs an agent and a human decision"' "$KB_ENGINE_ROOT/documents/decisions/0017-unattended-preparation-attended-decisions.md"
 
 ## A curation skill splits at its existing review gate
 
@@ -41,7 +42,8 @@ Only `kb-distill` and `kb-audit` get a prepare step. `kb-update-domain` folds ex
 `kb-prepare` runs a model only when there is work: notes awaiting distillation, or a sweep that is due. A packet already waiting for the same library and skill is not drafted again. `kb-audit`'s first step runs the mechanical checks, which the model cannot do without a shell, so the script runs them and gives the model their results.
 
 Source: [[adr-0017-unattended-preparation-attended-decisions]] · [[script-kb-prepare]] · [[script-kb-apply]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t/h" GIT_CONFIG_GLOBAL="$t/gc" GIT_CONFIG_NOSYSTEM=1; mkdir -p "$HOME" "$t/p/lib" "$t/lib"; git config --global user.email a@b.c; git config --global user.name n; s="$KB_ENGINE_ROOT/scripts"; l="$t/lib"; git init -q "$l"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: lib\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n' > "$l/INDEX.md"; git -C "$l" add -A; git -C "$l" commit -q -m one; h=$(git -C "$l" rev-parse HEAD); printf -- '---\npacket: kb-distill\nlibrary: lib\nlibrary_path: %s\nlibrary_head: %s\nprepared: 2026-12-30\nstatus: pending\n---\nbody\n' "$l" "$h" > "$t/p/lib/2026-12-30-kb-distill.md"; "$s/kb-prepare" distill "$l" --out "$t/p" > "$t/a" 2>&1; [ $? -eq 1 ] && grep -qF 'packet is already waiting for a decision' "$t/a" || r=1; "$s/kb-apply" list --out "$t/p" > "$t/b" 2>&1; grep -qF 'STALE' "$t/b" && r=1; echo two >> "$l/INDEX.md"; git -C "$l" commit -qam two; "$s/kb-apply" list --out "$t/p" > "$t/c" 2>&1; [ $? -eq 1 ] && grep -qF 'STALE: the library has moved since' "$t/c" || r=1; "$s/kb-apply" show "$t/p/lib/2026-12-30-kb-distill.md" > "$t/d" 2>&1; [ $? -eq 0 ] && grep -qF 'Re-check each item against the current files' "$t/d" || r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'kb-audit'"'"'s first step runs the mechanical checks' "$KB_ENGINE_ROOT/scripts/kb-prepare" && grep -qF 'Only `kb-distill` and `kb-audit` get a prepare step' "$KB_ENGINE_ROOT/documents/decisions/0017-unattended-preparation-attended-decisions.md"
 
 ### A closed packet is kept
 
@@ -108,18 +110,20 @@ Recheck: (t=$(mktemp -d); r=0; mkdir -p "$t/h" "$t/lib-a" "$t/lib-b"; for n in a
 While a library's sweep is due, the report also lists its source stubs marked `Liveness: manual`, "which only a person can check", by path. That puts them in front of a person once per sweep interval, with no new state. Why such stubs exist is in [[agent-lifecycle-roles]].
 
 Source: [[script-kb-report]] · [[engine-changelog-v0.4.0]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t/h" KB_TODAY=2026-12-30; mkdir -p "$HOME"; s="$KB_ENGINE_ROOT/scripts"; mk() { d="$t/$1"; mkdir -p "$d/sources"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: %s\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: %s\n---\n# x\n' "$1" "$2" > "$d/INDEX.md"; printf -- '---\nname: s\ndescription: d\nmemory_type: reference\ndomain: %s\nscope: general\nmetadata:\n  type: source\n  node_type: citation\n  created: 2026-01-01\ntags: [x]\nkeywords: [x]\n---\n# Source: s\n\n- **Liveness:** manual\n' "$1" > "$d/sources/s.md"; }; mk fxdue never; mk fxdone 2026-12-29; "$s/kb-report" "$t/fxdue" --out "$t/o1" > /dev/null 2>&1; grep -F 'sources/s.md' "$t/o1/"*.md | grep -qF 'which only a person can check' || r=1; "$s/kb-report" "$t/fxdone" --out "$t/o2" > /dev/null 2>&1; grep -qF 'only a person can check' "$t/o2/"*.md && r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'while a sweep is due, the source stubs marked `Liveness: manual`, which only a person can check' "$KB_ENGINE_ROOT/scripts/kb-report"
 
 ### Questions that found nothing
 
 The report also lists, per library, the `kb-retrieve` runs in the past 7 days that answered `fact not found`: how many, the new tokens they cost, how many hit the search limit, and the command that lists the questions, `kb-telemetry --not-found --library <name>`. "An absent topic named in the root `Not covered here:` line makes the next such question far cheaper." It counts as a decision, and like the rest of the report it holds a count and a command, never a question's text. Why such runs are worth a person's look is in [[retrieval-eval-integrity]].
 
 Source: [[script-kb-report]] · [[script-kb-telemetry]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'A topic a library never holds is cheap to refuse once its root' "$KB_ENGINE_ROOT/scripts/kb-telemetry" && grep -qF 'answered `fact not found`, costing' "$KB_ENGINE_ROOT/scripts/kb-report" && grep -qF 'kb-telemetry --not-found --library {name}' "$KB_ENGINE_ROOT/scripts/kb-report" && grep -qF 'topic named in the root `Not covered here:` line makes the next such question far cheaper' "$KB_ENGINE_ROOT/scripts/kb-report"
 
 ## The schedule is opt-in and edits no fact
 
-Nothing runs unless the user installs it with `kb-schedule install`, and `kb-schedule remove` leaves no trace. The job is a systemd user timer on Monday at 07:00 that catches up a missed week at the next start, or a crontab line where there is no systemd. For every registered library it runs, in order:
+Nothing runs unless the user installs it with `kb-schedule install`, and `kb-schedule remove` takes out the timer or crontab line and the saved configuration (the decision says it "leaves no trace", but the reports, packets and log already written are kept). The job is a systemd user timer on Monday at 07:00 that catches up a missed week at the next start, or a crontab line where there is no systemd. For every registered library it runs, in order:
 
 1. `kb-verify --yes --unattended` (see [[agent-lifecycle-roles]]) and `kb-sources --yes`, which only ever queue. Installing the schedule is the consent `--yes` asks for.
 2. With `--prepare`, chosen at install, `kb-prepare distill` and `kb-prepare audit` under the dollar cap. It is a second opt-in because it is a model run that costs money.
@@ -129,7 +133,8 @@ Then, once, it runs `check-xlinks --installed`, `kb-watch` on the allowlist chos
 What it costs, as the decision states it. The job runs only while the machine is up: without systemd lingering a user timer runs only while the user is logged in, and a WSL distribution stops when idle, so catch-up depends on the timer's `Persistent=true` and on the machine being used. Preparation spends money every week whether or not anyone reads the report, which the cap bounds. And the engine gains moving parts, a scheduler, a packet format and an apply step, each with failure modes and tests of its own.
 
 Source: [[adr-0017-unattended-preparation-attended-decisions]] · [[script-kb-schedule]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t/h" GIT_CONFIG_GLOBAL="$t/gc" GIT_CONFIG_NOSYSTEM=1; mkdir -p "$HOME" "$t/bin"; s="$KB_ENGINE_ROOT/scripts"; printf '#!/bin/sh\nc="$HOME/cron"\nif [ "$1" = "-" ]; then cat > "$c"; else [ -f "$c" ] && cat "$c"; fi\nexit 0\n' > "$t/bin/crontab"; chmod +x "$t/bin/crontab"; export KB_CRONTAB="$t/bin/crontab"; d="$t/fx"; mkdir -p "$d"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fx\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n' > "$d/INDEX.md"; git init -q "$d"; "$s/kb-library" add "$d" > /dev/null 2>&1; "$s/kb-schedule" status > /dev/null 2>&1; [ $? -eq 1 ] || r=1; "$s/kb-schedule" install --backend cron --watch none > /dev/null 2>&1; [ $? -eq 0 ] && grep -qF '0 7 * * 1 ' "$HOME/cron" || r=1; "$s/kb-schedule" status > /dev/null 2>&1; [ $? -eq 0 ] || r=1; "$s/kb-schedule" run > /dev/null 2>&1; o=$(sed -n 's/^[^ ]* \([a-z-]*\).*exit=.*/\1/p' "$HOME/.local/state/ai-kb/schedule.log" | tr '\n' ' '); [ "$o" = "kb-verify kb-sources check-xlinks kb-report " ] || r=1; "$s/kb-schedule" remove > /dev/null 2>&1; grep -qF 'ai-kb-schedule' "$HOME/cron" && r=1; "$s/kb-schedule" status > /dev/null 2>&1; [ $? -eq 1 ] || r=1; [ -e "$HOME/.config/ai-kb/schedule.conf" ] && r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'OnCalendar=Mon *-*-* 07:00:00' "$KB_ENGINE_ROOT/scripts/kb-schedule" && grep -qF 'review packets and reports already written are kept' "$KB_ENGINE_ROOT/scripts/kb-schedule" && grep -qF 'It runs weekly as a systemd user timer that catches up on a missed' "$KB_ENGINE_ROOT/documents/decisions/0017-unattended-preparation-attended-decisions.md"
 
 ## A command is schedulable only if it behaves the same from nowhere
 
@@ -146,7 +151,8 @@ Each schedulable command is a regression case run from `/` with a stripped envir
 `kb-watch`'s exit codes, and the old and new values it shows only at a terminal or with `--dry-run`, are in [[agent-lifecycle-roles]]. `kb-verify` shows a failed assertion's output only at a terminal. `kb-due` always exits 0, because it is a reminder and the session hook reads any other exit as a failure.
 
 Source: [[engine-contributing-schedulable]] · [[adr-0017-unattended-preparation-attended-decisions]] · [[script-kb-watch]] · [[script-kb-verify]] · [[engine-changelog-v0.3.0]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; mkdir -p "$t/h" "$t/fx"; s="$KB_ENGINE_ROOT/scripts"; d="$t/fx"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fx\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n\n- \133f](f.md) — f\n' > "$d/INDEX.md"; printf -- '---\nname: f\ndescription: d\nmemory_type: semantic\ndomain: fx\nscope: general\nverified: 2020-01-01\nmetadata:\n  type: fact\n  node_type: memory\n  created: 2020-01-01\ntags: [x]\nkeywords: [x]\n---\n# f\n\n## A\n\nCANARY-FACT-TEXT.\n\nSource: manual\nVerified: 2020-01-01 · by: agent · method: manual\nRecheck: false\n' > "$d/f.md"; cd /; e="env -i HOME=$t/h PATH=/usr/bin:/bin KB_ENGINE_ROOT=$KB_ENGINE_ROOT"; $e "$s/kb-due" --nudge "$d" > "$t/a" 2>&1; [ $? -eq 0 ] || r=1; $e "$s/kb-verify" "$d" --yes --unattended > "$t/b" 2>&1; [ $? -eq 1 ] || r=1; $e "$s/kb-report" "$d" --out "$t/o" > "$t/c" 2>&1; [ $? -eq 1 ] || r=1; $e "$s/kb-apply" list --out "$t/p" > "$t/e" 2>&1; [ $? -eq 0 ] || r=1; $e "$s/check-xlinks" --installed > "$t/f" 2>&1; [ $? -le 1 ] || r=1; cat "$t"/[a-f] | grep -qF 'CANARY-FACT-TEXT' && r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'os.replace(tmp, path)' "$KB_ENGINE_ROOT/scripts/kbengine/queue.py" && grep -qF 'always 0: it is a reminder, and the session hook reads any other exit as a failure' "$KB_ENGINE_ROOT/CONTRIBUTING.md"
 
 ## A backup is verified by restoring it
 
@@ -155,7 +161,8 @@ Each library is its own repository, and one with no permitted remote has no seco
 A bundle is verified by restoring it into a scratch repository and comparing the restored refs with the ones recorded when it was made. `git bundle verify` is not used, because it reads only a bundle's header, so a truncated bundle passes it. `--restore-test` also clones each bundle and runs `git fsck --full`. A destination inside a backed-up repository is refused, since the destination holds everything the libraries hold and is as sensitive as they are. `--keep N` prunes only directories the command wrote. A library with no commits is skipped with a note, because git cannot bundle an empty repository and that is not a backup fault.
 
 Source: [[script-kb-backup]] · [[adr-0017-unattended-preparation-attended-decisions]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t/h" GIT_CONFIG_GLOBAL="$t/gc" GIT_CONFIG_NOSYSTEM=1; mkdir -p "$HOME"; git config --global user.email a@b.c; git config --global user.name n; s="$KB_ENGINE_ROOT/scripts"; mkl() { d="$t/$1"; mkdir -p "$d"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: %s\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n' "$1" > "$d/INDEX.md"; git init -q "$d"; }; mkl fxa; mkl fxe; head -c 200000 /dev/urandom | base64 > "$t/fxa/big"; git -C "$t/fxa" add -A; git -C "$t/fxa" commit -q -m one; "$s/kb-library" add "$t/fxa" > /dev/null 2>&1; "$s/kb-library" add "$t/fxe" > /dev/null 2>&1; "$s/kb-backup" "$t/dest" > "$t/a" 2>&1; [ $? -eq 0 ] && grep -qF 'skip    fxe  (no commits yet)' "$t/a" || r=1; run=$(ls -d "$t/dest"/*/ | head -1); [ -f "$run/engine.bundle" ] && [ -f "$run/SHA256SUMS" ] && [ -f "$run/libraries/fxa.bundle" ] && [ -f "$run/libraries/fxa.refs" ] || r=1; "$s/kb-backup" "$t/fxa/inside" > /dev/null 2>&1; [ $? -eq 2 ] || r=1; b="$run/libraries/fxa.bundle"; n=$(wc -c < "$b"); head -c $((n/2)) "$b" > "$t/half"; cp "$t/half" "$b"; git -C "$t/fxa" bundle verify "$b" > /dev/null 2>&1 || r=1; "$s/kb-backup" verify "$run" > "$t/v" 2>&1; [ $? -eq 1 ] && grep -qF 'FAIL    fxa' "$t/v" || r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'verified by restoring it: unbundled into a scratch repository, whose refs must equal the ones recorded' "$KB_ENGINE_ROOT/scripts/kb-backup"
 
 ## What stays attended whatever the schedule does
 
