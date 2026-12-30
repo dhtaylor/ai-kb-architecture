@@ -4,7 +4,7 @@ description: Why a retrieval eval can pass or fail for reasons that have nothing
 memory_type: semantic
 domain: knowledge-architecture
 scope: general
-verified: 2026-11-09
+verified: 2026-11-23
 metadata:
   type: fact
   node_type: memory
@@ -31,7 +31,8 @@ the arguments, "so every compliant agent that followed the instruction failed." 
 result is now judged by the paths in its result alone. After the fix the run scored 11/12.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.8, §9.14, §9.15, §9.16) · [[eval-2026-09-28-intelligence-analysis-bakeoff]] · [[eval-2026-10-12-routing-run]] · [[script-grade-routing]] · ai-kb@48467fd
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"; grep -qF 'obtained that way prove nothing: nobody can distinguish retrieval from recitation. The oracle is now' "$p" && grep -qF 'In one run 1 agent, two searches ran without the exclusion glob;' "$p" && grep -qF 'First grading: 6/12 pass.' "$KB_ENGINE_ROOT/documents/eval-2026-10-12-routing-run/README.md" && grep -qF 'pass the glob `!{**/*-golden.md,**/documents/eval-*/**}`' "$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md" && grep -qF 'A Glob or Grep with a paired tool_result is judged by that result alone, never by its' "$KB_ENGINE_ROOT/scripts/grade-routing"
 
 ## Contamination is what the contract forbids, no more and no less
 
@@ -52,14 +53,16 @@ The first run scored 5/6 and both discrepancies were defects in the eval. An exp
 The grader still confused punctuation with grounding afterwards. It failed escaped, nested and curly quotes, and a quote that stopped before the excerpt's full stop, and it crashed outright on an answer missing a field. It now folds quote characters, ignores an excerpt's trailing punctuation, and fails a malformed record by name. A paraphrase still fails. Every earlier run, re-graded against its original oracle, kept its stored verdict.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.8, §9.15)
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"; grep -qF 'The oracle was testing for markup.' "$p" && grep -qF 'markdown markup: emphasis exists in the file and never in a spoken' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'punctuation is not part of what it proves.' "$KB_ENGINE_ROOT/scripts/kbengine/golden.py" && grep -qF 'agent dropped a field: fail that record, not the run' "$KB_ENGINE_ROOT/scripts/grade-eval" && grep -qF 'and fails a malformed record by name. A paraphrase still fails. Every earlier run, re-graded' "$p"
 
 ## An oracle must have one reader
 
-Golden-set values are read as YAML scalars. A single-quoted excerpt, the natural way to write one holding `"` or `: `, was searched for with its quotes still on and could never match. Now `'…'` loses its quotes and reads `''` as `'`, `"…"` reads its escapes, and a plain value keeps a closing quote of its own. `grade-eval` imports `check-golden`'s reader instead of keeping a copy, so the two cannot drift apart again. No existing golden set read differently afterward.
+Golden-set values are read as YAML scalars. A single-quoted excerpt, the natural way to write one holding `"` or `: `, was searched for with its quotes still on and could never match. Now `'…'` loses its quotes and reads `''` as `'`, `"…"` reads its escapes, and a plain value keeps a closing quote of its own. `grade-eval` imports `check-golden`'s reader instead of keeping a copy, so the two cannot drift apart again. No existing golden set read differently afterward. Superseded in part: since #252 neither script holds a reader of its own; both import it from the engine's `kbengine.golden` module.
 
 Source: [[engine-changelog-v0.3.0]] · [[script-grade-eval]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: k="$KB_ENGINE_ROOT/scripts"; grep -qF 'from kbengine import golden, transcripts' "$k/grade-eval" && grep -qF 'from kbengine import factfiles, golden' "$k/check-golden" && grep -qF 'An engine fix, not a contract change: every existing golden set reads the same.' "$KB_ENGINE_ROOT/CHANGELOG.md" && grep -qF 'A record value read the way YAML reads a scalar (#111).' "$k/kbengine/golden.py"
 
 ## A grader must resolve identity, and demand only what the contract requires
 
@@ -72,7 +75,8 @@ The second library's eval went 9/16, 14/16, 11/16 and 15/16 across four runs, an
 - **The grader read the wrong message.** Grading a sub-agent from its transcript, "The obvious extractor reads the last text block, but a subagent's answer arrives in its `SubagentHandback` call, so that extractor grades the agent's preamble." `grade-eval --transcripts` reads the hand-back. In the change's live sample of 16 questions from one library, the first grading scored 13/16, and all three failures were notes the agent had added to its `Sources:` line; with the grader dropping those notes, it scored 16/16. That is one run, reported by the change's author.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.14, §9.15) · [[pr-54-kb-retrieve-quotes]] · [[agent-kb-retrieve]] · [[script-grade-eval]] · ai-kb@510d09b · ai-kb@d978338 · ai-kb@43aee00
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"; e="$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md"; grep -qF 'The contract and the grader disagreed about refusals.' "$p" && grep -qF 'path to a file and still rejects a same-named file in another library.' "$p" && grep -qF 'has no CONFLICTED section — the case' "$KB_ENGINE_ROOT/scripts/kbengine/golden.py" && grep -qF 'with `disputed — not served`, then surface the conflict: state both claims, who says each, and' "$e" && grep -qF 'give the sentence from the file that states it, word for word, in' "$e" && grep -qF 'call, or, in a transcript with none, its last text block: text written before a hand-back is' "$KB_ENGINE_ROOT/scripts/grade-eval"
 
 ## A file may state a fact twice, and an oracle that follows the agent measures nothing
 
@@ -81,7 +85,8 @@ The oracle accepts one sentence per fact, and a file may state a fact twice, usu
 The plan first recorded whether a golden record should accept alternative excerpts as an open decision. It was taken on 2026-09-24: a record may name `alt_excerpt`, and the grader passes an answer quoting any listed excerpt while still requiring every one to be in the file (ai-kb@3bbd400; rules in `ai-kb:CONVENTIONS.md` §10, stated in [[contract-retrieval-and-verification]]). On the first library evaluated on a protocol that held still, `alt_excerpt` was judged to reduce the pattern but not eliminate it: "adding alternatives after each run would make the oracle follow the agent", so none was added. An alternative added after results were seen is an amendment and is recorded as one, as is a shortened excerpt: in one run an excerpt was shortened because two independent agents quoted around it, and the change is recorded as post hoc in the golden file and the evidence README.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.14, §9.15, §9.16) · ai-kb@3bbd400
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"; grep -qF '# A fact the file states twice may be quoted from either sentence (alt_excerpt).' "$KB_ENGINE_ROOT/scripts/kbengine/golden.py" && grep -qF '`alt_excerpt` exists because a file may state one fact twice.' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'would make the oracle follow the agent. None was added.' "$p"
 
 ## Library discovery must be exact, and checked from tool calls
 
@@ -92,7 +97,8 @@ A wrong corpus fails the same way. An agent not told where the engine is could f
 The enumeration was replaced when libraries became registered per machine (`ai-kb:CONVENTIONS.md` §3). The agent treats the libraries its context lists as the complete set: "If your context names the engine but lists no libraries, stop and answer `library list unknown — not searched`." It never globs the engine's `kb/` for them, because "it would find only the libraries that happen to sit there, and a partial set looks exactly like a complete one."
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.14) · [[agent-kb-retrieve]] · [[adr-0014-library-registry]] · ai-kb@48467fd
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"; e="$KB_ENGINE_ROOT/plugins/knowledge-tools/agents/kb-retrieve.md"; grep -qF 'installed and refused four answerable questions with confidence.' "$p" && grep -qF 'happened — 25 of 25 sub-agents answered from the wrong corpus, and nothing reported it.' "$e" && grep -qF 'libraries, stop and answer `library list unknown — not searched`.** Never Glob `<engine>/kb/` for' "$e" && grep -qF 'it would find only the libraries that happen to sit there, and a partial set looks exactly' "$e"
 
 ## A result is about the protocol that held still
 
@@ -101,7 +107,8 @@ Every drop across the four runs above had a cause outside the library. What the 
 The first library evaluated after the eval stopped changing scored 16/19, and that measures the knowledge and the agent, not the apparatus. No defect was found in the grader or the contract. Two of the three misses were the one-sentence pattern above. The third was a refusal that explained itself: the agent refused, then cited the files that showed why no answer exists, and paraphrased the fixed phrase. The contract already covers it (a refusal names what it checked in its text and cites nothing), so it is a miss, not a gap. The remaining misses were not patched one run at a time.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.14, §9.16, §9.17)
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"; grep -qF 'went 9/16, 14/16, 11/16 and 15/16. Every drop' "$p" && grep -qF 'is the first library evaluated after the eval stopped changing under it, so its' "$p" && grep -qF '16/19 measures the knowledge and the agent, not the apparatus. No defect was found in the grader or' "$p" && grep -qF 'The agent refused, then cited the files that showed' "$p"
 
 ## A clean control is a claim
 
@@ -112,7 +119,8 @@ The tell was that independent reviewers under three versions of the skill conver
 What generalises: a clean control is a claim, and it needs the same scrutiny as a planted flaw. When independent reviewers converge on the same "false positive", check the key before the reviewer.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.17) · [[eval-2026-09-26-intelligence-analysis-skill]] · ai-kb@889ab0b
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'Against the amended key, rounds 3 and 4 each score **6/6**.' "$KB_ENGINE_ROOT/documents/eval-2026-09-26-intelligence-analysis-skill/README.md" && grep -qF '3/6 against the original key and 6/6 against the amended key' "$KB_ENGINE_ROOT/documents/eval-2026-09-26-intelligence-analysis-skill/README.md" && grep -qF 'a clean control is a claim, and it needs the same scrutiny as a planted flaw.' "$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"
 
 ## One trial per case shows direction, not frequency
 
@@ -121,14 +129,15 @@ Each case in both skill evals ran once per round, and the plan says what that bu
 The routing sample behind the decision not to build an orchestrator had the same limit: 12 questions, three agents answering four each, graded by hand against a key; its limits are stated under "Orchestrator cost bounds" in [[agent-lifecycle-roles]] and are not restated here.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§9.17) · [[eval-2026-09-28-intelligence-analysis-bakeoff]] · [[eval-2026-09-28-routing-sample]]
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_FACT_DIR/documents/knowledge-agent-architecture-combination-plan-revised.md"; grep -qF 'Three `kb-retrieve` agents answered four questions each' "$KB_ENGINE_ROOT/documents/eval-2026-09-28-routing-sample/README.md" && grep -qF 'the legacy skill won 6–3–1.' "$p" && grep -qF 'the new skill won 4–2.' "$p" && grep -qF 'Each case ran once, so these results say which way things point, not how often they happen.' "$p"
 
 ## A golden set that never asks across the boundary does not test where routing fails
 
 The routing failures that mattered were questions near the line between two libraries, and a golden set with only a handful of `cross-root` cases barely tests that line. A boundary case is a question whose wording fits a neighboring library but whose answer lives in the library being tested. The rule is two to four per library, written by someone who has not seen the routers' wording, and at least two per library with `check-golden` passing.
 
 Source: [[issue-126-boundary-golden-cases]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
 
 ## Cost is measured from transcripts already on disk, and a sample is graded from the same transcripts
 
@@ -145,12 +154,14 @@ A window with no runs still gets a row, because absence is a result, and windows
 Normal use does not say whether answers were right, so `kb-eval-sample` draws a seeded sample of a library's positive and cross-root golden cases, has a person put each to a fresh agent, and grades the runs with `grade-routing` and `grade-eval --transcripts`, joining each case with its cost measured the same way. The agents must be spawned in a session started after the change being measured, so they run the current definition. A random sample can miss what a reshape changed, so `--cases` draws exactly the cases named, for a before-and-after comparison.
 
 Source: [[script-kb-telemetry]] · [[script-kb-eval-sample]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: k="$KB_ENGINE_ROOT/scripts"; grep -qF 'new tokens: input + cache-creation + output. One API message is logged in several' "$k/kb-telemetry" && grep -qF 'the cheap re-reading of what is already cached, not new work.' "$k/kb-telemetry" && grep -qF 'A window with no runs still gets a row: absence is a result.' "$k/kb-telemetry" && grep -qF 'A random sample can miss what a reshape changed, so `--cases Q4,Q9` draws exactly those cases, for' "$k/kb-eval-sample"
 
 A grade of a run still in progress is a grade of a partial transcript. In one retest, a case graded while its run was still going failed as "expected file 'story-format-and-invest.md' was never Read", and passed when re-graded after the run had ended.
 
 Source: [[2026-10-26-kb-retrieve-routing-retest-after-grader-and-scope-fixes]]
-Verified: 2026-11-23 · by: agent · method: manual
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: n="$KB_FACT_DIR/episodic/2026-10-26-kb-retrieve-routing-retest-after-grader-and-scope-fixes.md"; grep -qF 'A first trial-grade showed agile Q18' "$n" && grep -qF 'that run was still in progress at grade time. Re-graded later: Sonnet agile 16/16.' "$n"
 
 ### The runs that found nothing, and what it prints
 
@@ -159,4 +170,5 @@ Verified: 2026-11-23 · by: agent · method: manual
 It is read-only. "By default it prints paths, counts and medians, never a question, an answer or a file's text." `--not-found` prints the question of each such run on one line, read from transcripts already on the machine, and never an answer or a file's text. Before `--not-found` was added on 2026-11-07, no mode printed a question.
 
 Source: [[script-kb-telemetry]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: k="$KB_ENGINE_ROOT/scripts"; grep -qF 'FACT NOT FOUND (#147). A topic a library never holds is cheap to refuse once its root' "$k/kb-telemetry" && grep -qF 'listed. A person decides what each one is: an absent topic for the line, or a fact the library' "$k/kb-telemetry" && grep -qF '`kb-telemetry --not-found --library {name}` lists the questions.' "$k/kb-report" && grep -qF 'text. `--not-found` prints the question of each such run, on one line, read from transcripts already' "$k/kb-telemetry"
