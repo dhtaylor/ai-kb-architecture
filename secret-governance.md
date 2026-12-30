@@ -4,7 +4,7 @@ description: Secret and personal-identifier governance — why rotation is not r
 memory_type: semantic
 domain: knowledge-architecture
 scope: general
-verified: 2026-11-09
+verified: 2026-11-12
 metadata:
   type: fact
   node_type: memory
@@ -46,7 +46,8 @@ Recheck: t=$(mktemp -d); git init -q "$t/r"; mkdir -p "$t/r/.githooks"; printf "
 The engine's `check-secrets` header states the same: "a pre-commit hook is bypassable with --no-verify, so the enforcement boundary is the server-side gate", and that the scan is "the committer-side half of the guardrail only". Of the committer-side scan and the server-side gate it says: "Both are required."
 
 Source: [[script-check-secrets]]
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: f="$KB_ENGINE_ROOT/scripts/check-secrets"; grep -qF 'the enforcement boundary is the server-side gate (GitHub push protection)' "$f" && grep -qF 'half of the guardrail only — a pre-commit hook is bypassable with --no-verify, so' "$f"
 
 This workspace's current, concrete standing on both points — what is enforced, dormant, or
 absent here specifically — is recorded in `ai-kb:documents/decisions/0002-governance-without-enforcement.md`,
@@ -59,7 +60,8 @@ substitute for it. A repository where neither is enforced is "recorded as unenfo
 described as protected".
 
 Source: [[adr-0002-governance-without-enforcement]]
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: d="$KB_ENGINE_ROOT/documents/decisions/0002-governance-without-enforcement.md"; grep -qF 'Server-side, not bypassable** — but detection, not prevention' "$d" && grep -qF 'own patterns, the entropy and PII passes and the regression suite.' "$d" && grep -qF 'still recorded as unenforced rather than described as' "$d"
 
 ## What check-secrets covers: three passes
 
@@ -80,14 +82,16 @@ The third pass has three rules: an email address; an uppercase domain-qualified 
 A `SECRET?` finding "shows its first three lines and says how many more there are".
 
 Source: [[script-check-secrets]] · [[script-secret-entropy]] · [[script-pii-scan]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: s="$KB_ENGINE_ROOT/scripts"; t=$(mktemp -d); r=0; p=Ab1#; printf 'password = %s%s%s\n' "$p" "$p" "$p" > "$t/a"; printf 'see /%s/%s/x\n' home jdoe > "$t/b"; printf 'see /%s/<user>/x\n' home > "$t/c"; "$s/check-secrets" --file "$t/a" >"$t/a.out" 2>&1; [ $? -eq 1 ] || r=1; "$s/check-secrets" --file "$t/b" >"$t/b.out" 2>&1; [ $? -eq 1 ] || r=1; "$s/check-secrets" --file "$t/c" >/dev/null 2>&1 || r=1; grep -q 'SECRET?' "$t/a.out" && grep -q 'PII?' "$t/b.out" || r=1; grep -qF 'and user, username, you, me, name, runner, public, default, shared are exempt.' "$s/pii-scan" || r=1; grep -qF 'then scripts/secret-entropy (a heuristic for secret-labelled values and' "$s/check-secrets" || r=1; rm -rf "$t"; exit $r
 
 ### Dotted names are judged segment by segment
 
 The second pass also does not flag "dotted names whose segments each pass on their own". A dotted name of three or more identifier segments, such as a fully qualified SQL name, is judged segment by segment, and passes when no segment would be flagged on its own. Before, "A mixed-case column at the end made the whole name read as a random string", and the scanner blocked the commit. Every dotted identifier is not simply exempt, because a JWT "is three dot-separated segments too, but each one is random-looking, so it is still caught."
 
 Source: [[script-secret-entropy]] · [[engine-changelog-v0.4.0]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; s="$KB_ENGINE_ROOT/scripts/check-secrets"; printf 'the table is catalog.dbo.orders.OrderTotal here\n' > "$t/a"; printf 'tok %s%s.%s%s.%s%s end\n' Qk7xB2mN9pLw 4RtZ8vCj3HsY Fg5TnW1aXe6U oPb0KiMc9DrV Hs2JzA8yL3qE u7NvBt4GkWx1 > "$t/b"; "$s" --file "$t/a" >/dev/null 2>&1 || r=1; "$s" --file "$t/b" >/dev/null 2>&1 && r=1; grep -qF 'A mixed-case column at the end made the whole name read' "$KB_ENGINE_ROOT/CHANGELOG.md" || r=1; rm -rf "$t"; exit $r
 
 The behaviour was also run once against synthetic input in a scratch directory: a labelled password, an email address, a home path and a domain-qualified account each blocked under `--file`; the same password line carrying `lint-allow: <reason>` passed; an untracked file holding the password was caught by `--worktree`.
 
@@ -114,7 +118,8 @@ Two exceptions in `check-secrets` cover such artifacts. A non-`.md` file under `
 What the exemption gives up, as the change states it: "a prefixless, unlabeled random literal inside an archived non-`.md` artifact is no longer caught." The contract's rule for archiving as UTF-8 is in `ai-kb:CONVENTIONS.md` §6 and is stated in [[contract-provenance-and-currency]], under "A security finding records where a secret is and what to do, never what it is".
 
 Source: [[script-check-secrets]] · [[pr-59-archived-artifacts]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; s="$KB_ENGINE_ROOT/scripts/check-secrets"; export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1; mk() { git init -q "$t/$1"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxa\nscope: general\n---\n# x\n' > "$t/$1/INDEX.md"; mkdir -p "$t/$1/documents"; printf 'CREATE TABLE %s%s (id int);\n' aB3dE5fG7hI9 jK1lM3nO5pQ7rS9 > "$t/$1/documents/$2"; git -C "$t/$1" add -A; }; mk raw dump.sql; mk md dump.md; mk u16 dump.sql; printf '\377\376a\000b\000\n' > "$t/u16/documents/dump.sql"; git -C "$t/u16" add -A; (cd "$t/raw" && "$s" >/dev/null 2>&1) || r=1; (cd "$t/md" && "$s" >/dev/null 2>&1) && r=1; (cd "$t/u16" && "$s" >"$t/u.out" 2>&1); [ $? -eq 1 ] && grep -q 'UNSCANNED' "$t/u.out" || r=1; grep -qF 'would be skipped unseen. It is reported `UNSCANNED` and blocks until converted to UTF-8.' "$s" || r=1; rm -rf "$t"; exit $r
 
 ### `--file` follows the enclosing library
 
@@ -141,7 +146,8 @@ One miss is structural rather than statistical, and the headers do not state it:
 On identifiers: "The PII pass sees identifiers only: it cannot detect a personal NAME in prose — that is a human call at review." A name in prose therefore passes every scan, and only the human gate stops it. The personal-identifier pass also misses an account whose user name starts with an escape letter (n, t, r, f, v, a, b or 0), because it reads that as an escape sequence.
 
 Source: [[script-check-secrets]] · [[script-secret-entropy]] · [[script-pii-scan]] · [[pr-6-secret-entropy-pass]]
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; s="$KB_ENGINE_ROOT/scripts"; printf 'k %s%s/%s%s here\n' Qk7xB2mN9pLw 4RtZ8vCj3HsY Fg5TnW1aXe6U oPb0KiMc9DrV > "$t/a"; printf 'k %s%s%s%s here\n' Qk7xB2mN9pLw 4RtZ8vCj3HsY Fg5TnW1aXe6U oPb0KiMc9DrV > "$t/b"; printf 'reviewed by Jane Placeholder today\n' > "$t/c"; printf 'acct %s\\%s ok\n' CORP nsmith > "$t/d"; for f in a c d; do "$s/check-secrets" --file "$t/$f" >/dev/null 2>&1 || r=1; done; "$s/check-secrets" --file "$t/b" >/dev/null 2>&1 && r=1; grep -qF 'It misses `CORP\\nsmith`-style accounts (read as an escape).' "$s/pii-scan" || r=1; grep -qF 'HONEST LIMIT: a heuristic. It will miss low-entropy or short secrets and may flag' "$s/secret-entropy" || r=1; rm -rf "$t"; exit $r
 
 ## Why a finding is recorded by reference
 
@@ -150,7 +156,8 @@ The rule — record a finding by reference, never by value; redact before archiv
 Consolidating a security finding is the step where a literal is most likely to be pasted: when a model distills a note that says a system had a plaintext password, "the natural (wrong) move is to paste the literal value as evidence". A knowledge base that does so has leaked the secret "through the front door, as documentation". A fold's ethic of copying load-bearing values character for character is the same instinct, which is why `kb-update-domain` carries an explicit carve-out: "faithful copying stops at the secret". The scan is the net behind the rule, not a substitute for it, and it leaves names to the human gate.
 
 Source: [[issue-5-distill-secrets-gate]] · [[pr-8-distill-secrets-rule]]
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'any live credential: a knowledge base that quotes a password as evidence has leaked it through the' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'a substitute for it; it deliberately leaves names to the human gate.' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'Credentials are the exception to copying.** A live secret in the source' "$KB_ENGINE_ROOT/plugins/knowledge-tools/skills/kb-update-domain/SKILL.md"
 
 ## The capture boundary: refuse before anything is written
 
@@ -159,7 +166,8 @@ Verified: 2026-11-12 · by: agent · method: doc-review
 A refusal writes nothing and routes nothing, and exits 1. A draft typed in an editor or piped in is saved to a private (`0600`) file outside the tree, with the retry command printed; a draft given with `--from FILE` is left untouched. `lint-allow: <reason>` on a line clears a deliberate example, as it does everywhere else. For the same reason `check-secrets --worktree` scans untracked, non-ignored files, so a sweep sees what retrieval sees.
 
 Source: [[script-kb-capture]] · [[issue-9-kb-capture-scan]]
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: s="$KB_ENGINE_ROOT/scripts"; t=$(mktemp -d); r=0; export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1; mkdir -p "$t/tree" "$t/tmp"; printf -- '---\nname: x\ndomain: d\nscope: general\n---\n# x\n' > "$t/tree/INDEX.md"; p=Ab1#; printf '## What happened\n\npassword = %s%s%s lint-allow: demo\n' "$p" "$p" "$p" > "$t/note"; (cd "$t" && TMPDIR="$t/tmp" "$s/kb-capture" --into "$t/tree" --title demo --from "$t/note" >/dev/null 2>&1) || r=1; [ -f "$t"/tree/episodic/*-demo.md ] || r=1; grep -qF 'reads the working tree before any commit hook runs, so a note filed with a live' "$s/kb-capture" || r=1; rm -rf "$t"; exit $r
 
 The refusal was also run once against synthetic input in a scratch tree: a note holding a labelled password was refused with the tree byte-identical afterwards, the `--from` file untouched, a piped draft saved with mode `-rw-------` outside the tree, and a clean note filed as normal.
 
