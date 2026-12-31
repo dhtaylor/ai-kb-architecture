@@ -23,7 +23,8 @@ A release is a git tag `vMAJOR.MINOR.PATCH` on `main`, with a release on the hos
 The first release was numbered 0.2.0 and not 0.1.0, because `0.1.0` had sat in the manifests and the README since the first commit and named every unreleased state of the engine. Tagging a release with that number would have given two different things one name.
 
 Source: [[adr-0015-releases-and-pinning]] · [[adr-0016-versioned-library-contract]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: [ "$(grep -h '"version"' "$KB_ENGINE_ROOT"/plugins/*/.claude-plugin/plugin.json | sort -u | wc -l)" -eq 1 ] && grep -qF 'is a **minor** bump. A fix that changes no rule a library' "$KB_ENGINE_ROOT/documents/decisions/0015-releases-and-pinning.md" && grep -qF 'Publishing a new contract minor is an' "$KB_ENGINE_ROOT/documents/decisions/0016-versioned-library-contract.md"
 
 ## A release is preceded by a two-day freeze
 
@@ -32,7 +33,8 @@ From two days before a release date, `main` takes release work only: the changel
 The reason is that what is tagged should be what was checked. The fresh-clone check and the notes describe a `main` that no longer moves under them.
 
 Source: [[adr-0015-releases-and-pinning]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'The two-day freeze (ADR-0015) covers both repositories' "$KB_ENGINE_ROOT/documents/decisions/0019-engine-and-reference-library-release-together.md" && grep -qF 'From two days before a release date, `main` takes release work only' "$KB_ENGINE_ROOT/documents/decisions/0015-releases-and-pinning.md" && grep -qF 'The freeze exists so that what is tagged is what was checked' "$KB_ENGINE_ROOT/documents/decisions/0015-releases-and-pinning.md"
 
 ## A library release records what it was verified against, and a correction does not wait for one
 
@@ -43,7 +45,8 @@ Whether a library's CI pins the engine, to what, and when it moves is the librar
 This replaced an earlier rule that every library's CI pin the engine to a release tag, with each release moving the pins. That rule assumed the engine's maintainer knows every library. The engine is meant for wide adoption, so the expected case is libraries owned by people the maintainer will never hear of, and the earlier decision's own review trigger, a library maintained by someone else, is the normal state.
 
 Source: [[adr-0015-releases-and-pinning]] · [[adr-0016-versioned-library-contract]] · [[engine-changelog-v0.3.0]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qE 'git clone --depth 1 --branch v[0-9]+\.[0-9]+\.[0-9]+' "$KB_ENGINE_ROOT/documents/library-guardrails.yml" && grep -qF 'made pinning the library owner' "$KB_ENGINE_ROOT/CHANGELOG.md" && grep -qF 'engine neither requires nor tracks it, and an engine release no longer moves any library' "$KB_ENGINE_ROOT/documents/decisions/0016-versioned-library-contract.md"
 
 ## The reference library takes the engine's release tag
 
@@ -86,7 +89,8 @@ Three options were weighed. The first, chosen: the library's declared contract v
 The contract is meant to be a spec a stranger can build to, complete without the engine's code, so that a person who has read only it can build a library the engine accepts.
 
 Source: [[adr-0016-versioned-library-contract]] · [[tests-run-checks]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF -- '- **Minor:** adds a field, a warning, or a rejection that applies only to a library declaring that' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'A library built correctly to the rules of its day must not become unusable' "$KB_ENGINE_ROOT/documents/decisions/0016-versioned-library-contract.md"
 
 ## A library declares its version, and rules apply by it
 
@@ -132,7 +136,8 @@ Source: [[conventions-contract-versions]]
 Verified: 2026-11-09 · by: agent · method: doc-review
 Recheck: s="$KB_ENGINE_ROOT/scripts"; t=$(mktemp -d); r=0; mk() { d="$t/$1"; mkdir -p "$d"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: %s\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\n%b\nlast_swept: never\n---\n# x\n\n- \133\133%s:y]] link\n' "$1" "$2" "other" > "$d/INDEX.md"; }; mk v25 'kb_contract: "2.5"'; mk v26 'kb_contract: "2.6"'; mk ok 'kb_contract: "2.6"\nlinks_to:\n  other: https://example.com/x/other.git'; "$s/check-kb" "$t/v25" > "$t/a" 2>&1 && grep -qF 'links_to does not name' "$t/a" && grep -qF 'fails from contract 2.6' "$t/a" || r=1; "$s/check-kb" "$t/v26" > "$t/b" 2>&1; [ $? -eq 1 ] && grep -qF 'links_to does not name' "$t/b" || r=1; "$s/check-kb" "$t/ok" > /dev/null 2>&1 || r=1; rm -rf "$t"; exit $r
 Source: [[conventions-contract-versions]] (the migration note under 2.6, as at 5433f08)
-Verified: 2026-11-20 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF '(§5). Then declare `kb_contract: "2.6"`' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'under `links_to:` with the git remote you cloned it from, or its absolute path if it is local-only' "$KB_ENGINE_ROOT/CONVENTIONS.md"
 
 ### Version 2.7
 
@@ -146,12 +151,13 @@ Recheck: s="$KB_ENGINE_ROOT/scripts"; t=$(mktemp -d); r=0; mk() { d="$t/$1"; mkd
 
 ## What the design costs
 
-The decision states its own costs. Every new rejection carries a version check, and the engine keeps two majors' rules, which dropping the older major when a new one ships bounds. A library whose owner ignores two majors' warnings stops being served, which falls only on a library nobody has updated across two contract majors. The checks can no longer simply apply "the rules": each rule needs the version that introduced it, and the tests cover each rule both below and at its version. A library behind the contract is reminded at every session start until it moves, deliberately, and that may be noisy for an owner who has decided to stay.
+The decision states its own costs. Every new rejection carries a version check, and the engine keeps two majors' rules, which dropping the older major when a new one ships bounds. A library whose owner ignores two majors' warnings stops being served, which falls only on a library nobody has updated across two contract majors. The checks can no longer simply apply "the rules": each rule needs the version that introduced it, and the tests cover each rule both below and at its version. Until #263 a library behind the contract was reminded at every session start until it moved, deliberately, and that could be noisy for an owner who had decided to stay. Superseded: since #263 (ADR-0016's amendment of 2026-11-24) it is not reminded at session start, because the engine serves it; `check-kb` still tells it what the newer versions add.
 
 The decision's delivery plan also named a conformance suite per contract version and a split of the contract so it holds only the library-facing spec. No source read records either as built; see [[knowledge-architecture-open-questions]].
 
 Source: [[adr-0016-versioned-library-contract]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'is not a decision, since' "$KB_ENGINE_ROOT/CONVENTIONS.md" && grep -qF 'consequence "A library behind the contract is reminded at every session start"' "$KB_ENGINE_ROOT/documents/decisions/0016-versioned-library-contract.md" && grep -qF "A library whose owner ignores two majors' warnings stops being served" "$KB_ENGINE_ROOT/documents/decisions/0016-versioned-library-contract.md"
 
 ## A library someone else publishes: three things went wrong
 
@@ -164,7 +170,8 @@ ADR-0015 said to revisit its decisions "when a library is maintained by someone 
 Three options for identity were weighed. Globally unique names (`owner/name`) were rejected: every `[[library:slug]]` link in every library would change, "a major contract version for a problem only some machines have." An alias on registration was deferred: the consumer could then hold both libraries, but the rule that the registered name is the name a library declares would end, and every reader of the registry would need to learn the mapping. Chosen: a declared origin for each library a library links into, compared with the origin the registry already records. Links are unchanged, and a mismatch can be named for what it is. A block that also listed every slug relied on was rejected, because "the links already say which slugs a library relies on, and a second list would drift from them."
 
 Source: [[adr-0020-published-libraries-and-consumers]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'a library is maintained by someone who is not the engine' "$KB_ENGINE_ROOT/documents/decisions/0015-releases-and-pinning.md" && grep -qF 'a major contract version for a problem only some machines have' "$KB_ENGINE_ROOT/documents/decisions/0020-published-libraries-and-consumers.md" && grep -qF 'A link names a library, and a name means something only on one machine' "$KB_ENGINE_ROOT/documents/decisions/0020-published-libraries-and-consumers.md"
 
 ## A library says where each library it links into comes from, and a mismatch warns
 
@@ -185,7 +192,8 @@ With `--installed`, `check-xlinks` reads a library's `links_to` entry for each l
 `kb-library add` warns, never refuses, both ways: when the new library's dependency here is from elsewhere or absent, with the number of links affected, and when a library already registered expects the new one from elsewhere. Like the overlap warning, it is advice and never changes the exit status.
 
 Source: [[adr-0020-published-libraries-and-consumers]] · [[engine-changelog-v0.4.0]] · [[conventions-contract-versions]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t/h" GIT_CONFIG_GLOBAL="$t/gc" GIT_CONFIG_NOSYSTEM=1; mkdir -p "$HOME"; s="$KB_ENGINE_ROOT/scripts"; mkl() { d="$t/$1"; mkdir -p "$d"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: %s\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nkb_contract: "2.6"\n%blast_swept: never\n---\n# x\n\n- \133f](f.md) — f\n' "$1" "$2" > "$d/INDEX.md"; printf -- '---\nname: f\ndescription: d\nmemory_type: semantic\ndomain: %s\nscope: general\nverified: 2026-11-20\nmetadata:\n  type: fact\n  node_type: memory\n  created: 2026-01-01\ntags: [x]\nkeywords: [x]\n---\n# f\n\n## A\n\nfact %b\n\nSource: manual\n' "$1" "$3" > "$d/f.md"; git init -q "$d"; [ -z "$4" ] || git -C "$d" remote add origin "$4"; }; mkl dep '' '' https://Example.invalid/x/dep.git; mkl app 'links_to:\n  dep: example.invalid:x/dep\n' '\133\133dep:nope]]' ''; "$s/kb-library" add "$t/app" > /dev/null 2>&1; "$s/kb-library" add "$t/dep" > "$t/w" 2>&1; [ $? -eq 0 ] || r=1; grep -qF 'warning' "$t/w" && r=1; "$s/check-xlinks" --installed "$t/app" > "$t/a" 2>&1; [ $? -eq 1 ] && grep -qF "'dep' is installed but has no slug 'nope'" "$t/a" || r=1; sed -i 's#example.invalid:x/dep#https://example.invalid/y/dep.git#' "$t/app/INDEX.md"; "$s/check-xlinks" --installed "$t/app" > "$t/b" 2>&1; [ $? -eq 0 ] && grep -qF 'WARN dependency mismatch: app expects' "$t/b" || r=1; "$s/kb-library" remove dep > /dev/null 2>&1; "$s/kb-library" add "$t/dep" > "$t/m" 2>&1; [ $? -eq 0 ] && grep -qF 'dependency mismatch' "$t/m" || r=1; "$s/kb-library" remove dep > /dev/null 2>&1; "$s/check-xlinks" --installed "$t/app" > "$t/c" 2>&1; [ $? -eq 0 ] && grep -qF 'is not installed (soft dependency, not a broken link)' "$t/c" || r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'Not a dead link: this machine has a different' "$KB_ENGINE_ROOT/scripts/check-xlinks" && grep -qF "A mismatch warns because the person who sees it can't fix it" "$KB_ENGINE_ROOT/documents/decisions/0020-published-libraries-and-consumers.md"
 
 ### A local-only library's origin is its path
 
@@ -208,7 +216,8 @@ Recheck: t=$(mktemp -d); r=0; export HOME="$t/h" GIT_CONFIG_GLOBAL="$t/gc" GIT_C
 A read-only flag on the registration was chosen over making files read-only on disk, because a file mode does not survive a `/mnt/c` mount, and it would stop `git pull` too. `kb-library list` shows the mode, and `kb-libraries --read-only` lists each read-only library with its origin.
 
 Source: [[adr-0020-published-libraries-and-consumers]] · [[engine-changelog-v0.4.0]]
-Verified: 2026-11-09 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t/h" GIT_CONFIG_GLOBAL="$t/gc" GIT_CONFIG_NOSYSTEM=1 KB_TODAY=2026-12-30; mkdir -p "$HOME"; d="$t/fxro"; mkdir -p "$d"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxro\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n' > "$d/INDEX.md"; git init -q "$d"; git -C "$d" remote add origin https://example.invalid/fxro.git; s="$KB_ENGINE_ROOT/scripts"; "$s/kb-library" add "$d" --read-only > /dev/null 2>&1; "$s/kb-libraries" --read-only | grep -qF 'fxro' || r=1; "$s/kb-verify" "$d" --yes > "$t/a" 2>&1; [ $? -eq 2 ] && grep -qF 'registered read-only on this machine, a consumer' "$t/a" || r=1; "$s/kb-verify" "$d" > /dev/null 2>&1; [ $? -ne 2 ] || r=1; "$s/kb-sources" "$d" --yes > /dev/null 2>&1; [ $? -eq 2 ] || r=1; "$s/kb-prepare" distill "$d" --out "$t/p" > /dev/null 2>&1; [ $? -eq 2 ] || r=1; "$s/kb-due" "$d" 2>&1 | grep -qF 'read-only: curated by its publisher, not here' || r=1; KB_REPORTS="$t/o" "$s/kb-report" "$d" > /dev/null 2>&1; grep -qF 'fxro' "$t/o/"*.md && r=1; "$s/kb-library" add "$d" > /dev/null 2>&1; "$s/kb-libraries" --read-only | grep -qF 'fxro' && r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'is registered read-only on this machine, a consumer' "$KB_ENGINE_ROOT/library-hooks/pre-commit" && grep -qF 'The publisher verifies' "$KB_ENGINE_ROOT/documents/decisions/0020-published-libraries-and-consumers.md" && grep -qF "A read-only library's facts go unverified on this machine" "$KB_ENGINE_ROOT/documents/decisions/0020-published-libraries-and-consumers.md"
 
 ## A read-only copy can be pinned to a release tag
 
@@ -218,7 +227,8 @@ Verified: 2026-11-09 · by: agent · method: doc-review
 - **Moving to a newer release is a person's step.** Check the tag out in the clone, then run `kb-library add <path> --read-only --ref <tag>`. It checks HEAD is at the tag and changes nothing if not. Re-adding without `--ref` clears the pin.
 
 Source: [[engine-changelog-v0.4.0]] · [[script-kb-library]] · [[adr-0020-published-libraries-and-consumers]]
-Verified: 2026-11-11 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: query
+Recheck: t=$(mktemp -d); r=0; export HOME="$t/h" GIT_CONFIG_GLOBAL="$t/gc" GIT_CONFIG_NOSYSTEM=1; mkdir -p "$HOME"; git config --global user.email a@b.c; git config --global user.name n; git config --global protocol.file.allow always; k="$KB_ENGINE_ROOT/scripts/kb-library"; d="$t/src"; mkdir -p "$d"; printf -- '---\nname: x-index\ndescription: d\nmemory_type: reference\ndomain: fxp\nscope: general\nfreshness_horizon: 90d\nverifier_budget: 5\nsweep_interval: 30d\nlast_swept: never\n---\n# x\n' > "$d/INDEX.md"; git init -q "$d"; git -C "$d" add -A; git -C "$d" commit -q -m one; git -C "$d" tag v1; echo more >> "$d/INDEX.md"; git -C "$d" commit -qam two; "$k" add "file://$d" --read-only --ref v9 --into "$t/into" > /dev/null 2>&1; [ $? -eq 1 ] && [ ! -e "$t/into" ] || r=1; "$k" add "file://$d" --ref v1 --into "$t/into" > "$t/u" 2>&1; [ $? -eq 2 ] && grep -qF -- '--ref goes with --read-only' "$t/u" || r=1; "$k" add "file://$d" --read-only --ref v1 --into "$t/into" > /dev/null 2>&1; "$k" list | grep -qF 'read-only @v1' || r=1; git -C "$t/into/src" checkout -q - 2>/dev/null || git -C "$t/into/src" checkout -q master 2>/dev/null || git -C "$t/into/src" checkout -q main; "$k" list | grep -qF '(checkout moved: HEAD' || r=1; "$k" add "$t/into/src" --read-only --ref v1 > /dev/null 2>&1; [ $? -eq 1 ] || r=1; git -C "$t/into/src" checkout -q v1; "$k" add "$t/into/src" --read-only > /dev/null 2>&1; "$k" list | grep -qF '@v1' && r=1; rm -rf "$t"; [ $r -eq 0 ] && grep -qF 'It checks HEAD is at the tag and changes' "$KB_ENGINE_ROOT/CHANGELOG.md" && grep -qF -- '`--ref` goes with `--read-only`; without it, `add` is a usage error' "$KB_ENGINE_ROOT/CHANGELOG.md"
 
 Source: [[engine-changelog-v0.5.0]] · [[script-kb-library]] (the paragraph on `export` and `import`)
 Verified: 2026-11-20 · by: agent · method: doc-review
@@ -237,4 +247,5 @@ Not covered by the decision:
 - **A dependency's version.** `links_to` names a repository, not a release, so a slug the publisher's dependency gained after the consumer's copy is still a dead link, reported with the origin.
 
 Source: [[adr-0020-published-libraries-and-consumers]] · [[engine-changelog-v0.4.0]]
-Verified: 2026-11-11 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'Delivered in three steps, all in this release: the read-only role, then' "$KB_ENGINE_ROOT/CHANGELOG.md" && grep -qF 'A dependency'"'"'s version.' "$KB_ENGINE_ROOT/documents/decisions/0020-published-libraries-and-consumers.md" && grep -qF "A read-only library's facts go unverified on this machine" "$KB_ENGINE_ROOT/documents/decisions/0020-published-libraries-and-consumers.md" && grep -qF 'Holding both same-named libraries on one machine' "$KB_ENGINE_ROOT/documents/decisions/0020-published-libraries-and-consumers.md"

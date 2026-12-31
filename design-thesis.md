@@ -4,7 +4,7 @@ description: The core design thesis of a governed-KB-plus-thin-agent architectur
 memory_type: semantic
 domain: knowledge-architecture
 scope: general
-verified: 2026-11-12
+verified: 2026-11-20
 metadata:
   type: fact
   node_type: memory
@@ -33,7 +33,8 @@ The loop as built is in [[agent-lifecycle-roles]], "The Verifier as built". The 
 itself is unchanged: section 0 reads identically in the revised plan and the original.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§0, §9.13) · [[knowledge-agent-architecture-combination-plan]] (§0, identical text)
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md"; grep -qF 'carries *only* routing, procedure, tool scoping, and confirmation gates.' "$p" && grep -qF 'agents re-verify facts against the live system and re-stamp them.' "$p" && grep -qF '**Separate knowledge from behavior, and let the behavior layer keep the knowledge layer honest.**' "$p"
 
 ## The anti-pattern this rejects: knowledge-as-behavior
 
@@ -56,7 +57,8 @@ design. The optimum is the KB as substrate with a thin behavior layer on top of 
 (duplicated, unsourced, drifting facts) is exactly what the governed substrate prevents.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§0) · [[knowledge-agent-architecture-combination-plan]] (§0, identical text)
-Verified: 2026-11-12 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md"; grep -qF 'a behavior fleet is the superior *execution* design.' "$p" && grep -qF 'only as the anti-pattern to avoid** — the failure it embodies (duplicated, unsourced, drifting facts) is' "$p"
 
 ## Target layering
 
@@ -91,7 +93,8 @@ set and one router chain, so a domain could not be moved, shared or cloned witho
 of the tier with it.
 
 Source: [[knowledge-agent-architecture-combination-plan-revised]] (§1) · [[knowledge-agent-architecture-combination-plan]] (§1, superseded) · [[adr-0007-engine-content-separation]] (amended)
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: p="$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md"; grep -qxF 'kb/' "$KB_ENGINE_ROOT/.gitignore" && grep -qF 'engine  (behaviour ONLY — no domains, no facts)' "$p" && grep -qF 'project knowledge  (repo tier — inside each project repo, travels with the clone)' "$p" && grep -qF 'The engine holds no domains. Content lives in per-domain library repositories' "$KB_ENGINE_ROOT/documents/decisions/0007-engine-content-separation.md"
 
 ## A library is installed on a machine by being registered there
 
@@ -129,7 +132,8 @@ both trees. It was rewritten to the three repository kinds above, and no orchest
 guardrails list; its as-built strength is recorded under "Mutation governance" in the same file.
 
 Source: [[adr-0014-library-registry]] · [[script-kb-libraries]] · [[adr-0016-versioned-library-contract]] · [[adr-0007-engine-content-separation]] (amended) · [[knowledge-agent-architecture-combination-plan]] (§1, superseded) · [[knowledge-agent-architecture-combination-plan-revised]] (§1)
-Verified: 2026-11-23 · by: agent · method: doc-review
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: a="$KB_ENGINE_ROOT/documents/decisions/0014-library-registry.md"; grep -qF 'name-mismatch  the root INDEX.md declares a different name' "$KB_ENGINE_ROOT/scripts/kb-libraries" && grep -qF 'core.hooksPath' "$KB_ENGINE_ROOT/scripts/kb-library" && grep -qF 'Only `ok` libraries are served.' "$a" && grep -qF 'It describes the machine it is on, so it cannot lie' "$a" && grep -qF 'A library is installed on a machine when it is registered there, and only' "$a"
 
 ## A library may be local-only
 
@@ -209,5 +213,6 @@ in Claude Code, plugin behaviour is loaded once at session start while facts are
 (recorded in a separate claude-code-runtime library, not published with this one). The separation holds; the two halves simply refresh on
 different clocks.
 
-Source: [[knowledge-agent-architecture-combination-plan-revised]] (§1) · [[knowledge-agent-architecture-combination-plan]] (§1, superseded) · [[adr-0007-engine-content-separation]] (amended) · [[adr-0014-library-registry]] · [[script-kb-libraries]] · [[adr-0016-versioned-library-contract]]
-Verified: 2026-11-23 · by: agent · method: doc-review
+Source: [[knowledge-agent-architecture-combination-plan-revised]] (§1) · [[knowledge-agent-architecture-combination-plan]] (§1, superseded) · [[adr-0007-engine-content-separation]] (amended) · [[adr-0014-library-registry]] · [[script-kb-libraries]] · [[adr-0016-versioned-library-contract]] · [[adr-0006-behaviour-distribution]] (the correction that behaviour is loaded once at session start)
+Verified: 2026-12-30 · by: agent · method: doc-review
+Recheck: grep -qF 'Behaviour is loaded once at session start; facts are read live at query time.' "$KB_ENGINE_ROOT/documents/knowledge-agent-architecture-combination-plan.md" && grep -qF 'Plugin behaviour is loaded once at session start; facts are read live at query time.' "$KB_ENGINE_ROOT/documents/decisions/0006-behaviour-distribution.md"

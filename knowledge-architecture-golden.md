@@ -51,7 +51,7 @@ contradiction lands.
   question: What is the core design rule for combining a governed KB with an agent layer?
   expected_file: design-thesis.md
   expected_excerpt: "separate knowledge from behavior, and let the behavior layer keep the knowledge layer honest"
-  expected_evidence: word
+  expected_evidence: check
 
 # Amended 2026-10-28, after the retrieval run and the audit: the excerpt was a two-word label, which an answer can match without having read the file. It is now the sentence that says which role splits.
 - case: positive
